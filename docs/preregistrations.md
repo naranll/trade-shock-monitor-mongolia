@@ -75,3 +75,5 @@ Anything not listed above is exploratory and is labelled as such wherever it app
 ## 6. Amendments
 
 Each entry: date, what changed, why, and confirmation that the affected analysis had not yet been run.
+
+**Amendment 1, 2026-12-08.** This version supersedes the short draft in commit 3829b78. Both were committed before any model was fitted. No rule in sections 0-5 has changed since this version was first committed.
