@@ -63,3 +63,13 @@ def test_annual_beef_and_horse_meat_match_gaali_except_known_break(nso_trade):
     q["abs_diff_t"] = (q["nso"] - q["gaali"]).abs()
     bad = q[q["abs_diff_t"] > 0.05]
     assert list(zip(bad["good"], bad["year"])) == [("Адууны мах", 2025)]      # 34,653.54 vs 33,900.54 tonnes (+2.2%)
+
+@pytest.mark.parametrize("year,nso_t,gaali_t", [(2025, 34653.54, 33900.54), (2026, 27039.82, 27019.82)])
+def test_horse_meat_gap_quoted_in_the_data_dictionary(nso_trade, hs_partner, year, nso_t, gaali_t):
+    """HS 0205 export tonnes: NSO key-goods table against gaali extract 05, added over partners (kg only)."""
+    n = nso_trade[(nso_trade["flow"] == "export") & (nso_trade["good"] == "Адууны мах")
+                  & (nso_trade["indicator"] == "qty") & (nso_trade["year"] == year)]
+    g = hs_partner[(hs_partner["hs4"] == "0205") & (hs_partner["year"] == year)]
+    assert g["unit"].unique().tolist() == ["кг"]
+    assert n["monthly_value"].sum() == pytest.approx(nso_t, abs=0.01)
+    assert g["exp_qty"].sum() / 1000 == pytest.approx(gaali_t, abs=0.01)

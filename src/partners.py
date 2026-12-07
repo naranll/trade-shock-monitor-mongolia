@@ -2,6 +2,7 @@
 
 Input : data/clean/trade_by_partner.parquet (from file 03, so it includes HS 9999 lines inside each total)
 Output: data/clean/partner_dim.csv   -> owner reviews it; no other table uses it yet.
+        The file is written only if it does not exist, so hand edits survive a rebuild.
 """
 import pandas as pd
 
@@ -51,8 +52,14 @@ def build_partner_dim(by_partner):
               "trade_kusd_2016_2025", "share_of_all_trade", "note"]]
 
 
-def write_partner_dim():
-    by_partner = pd.read_parquet(CLEAN / "trade_by_partner.parquet")
-    d = build_partner_dim(by_partner)
-    d.to_csv(CLEAN / "partner_dim.csv", index=False, encoding="utf-8")
-    return d
+def write_partner_dim(path=CLEAN / "partner_dim.csv"):
+    """Write the partner table ONLY if there is none. Returns (table on disk, True if it was written now).
+
+    An existing file is never overwritten: the owner reviews and edits it by hand.
+    To rebuild it from the data, delete or rename the file first.
+    """
+    if path.exists():
+        return pd.read_csv(path, dtype={"iso3": str, "note": str}, keep_default_na=False), False
+    d = build_partner_dim(pd.read_parquet(CLEAN / "trade_by_partner.parquet"))
+    d.to_csv(path, index=False, encoding="utf-8")
+    return d, True

@@ -129,6 +129,7 @@ def _source_cell(file, row):
                          engine="openpyxl").iloc[0].tolist()
 
 
+@pytest.mark.needs("raw")
 def test_rows_trace_back_to_the_source_cell(hs_partner, by_partner, total):
     """Rule 7: spot-check rows against the raw workbook (year and value come from source_file / source_row)."""
     for _, r in hs_partner.sample(5, random_state=1).iterrows():

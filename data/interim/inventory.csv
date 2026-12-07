@@ -234,3 +234,6 @@ data/raw/geoboundaries/geoBoundaries-MNG-ADM1_simplified.prj,geoBoundaries ADM1 
 data/raw/geoboundaries/geoBoundaries-MNG-ADM1_simplified.shp,geoBoundaries ADM1 MNG (OpenStreetMap-based),shp,shp,155064,,,,,,,,5c10b5a5f7be46dd384d0b0e3244cd27ab38fac406e3bc2c7b4700b880b7c7df,added in session 3
 data/raw/geoboundaries/geoBoundaries-MNG-ADM1_simplified.shx,geoBoundaries ADM1 MNG (OpenStreetMap-based),shx,shx,276,,,,,,,,c788f663cbd42446e729f82e5ad8060cfc6359233e1c41e0b69e214fbb5bbc60,added in session 3
 data/raw/geoboundaries/geoBoundaries-MNG-ADM1_simplified.topojson,geoBoundaries ADM1 MNG (OpenStreetMap-based),topojson,topojson,67994,,,,,,,,7e718719a6fb055b6c895811e56912efd4f6b839594f19e9a6f3370ad31f15c8,added in session 3
+data/raw/fao/ffpi-data-2026-12.xlsx,FAO Food Price Index,xlsx,xlsx,128590,,,,5,Indices_Monthly | Annual | Indices_Monthly_Real | Annual_Real | licensing,,,17a70452a923848eaca49361c7a28bed633aed42b8553a8941c72ee6009e1c7f,added in session 4
+data/raw/fao/food_price_index_nominal_real.xlsx,FAO Food Price Index,xlsx,xlsx,25037,,,,1,FFPI_Historical,,,50fd94c73ee41e17ff5dde9474b0a65c9087230c81568ded25246263e2dcd0ac,added in session 4
+data/raw/fao/food_price_indices_data.csv,FAO Food Price Index,csv,text,48318,,,,,,,,9e18f4614b8fc917264809c0a2f697b7758d96de78105d8642d1faf0964fcd81,added in session 4

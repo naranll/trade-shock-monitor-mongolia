@@ -49,6 +49,7 @@ def test_all_43_goods_have_a_proposed_group(prices):
     assert set(prices["good_group_proposed"]) == {"meat", "dairy", "flour_cereal", "produce", "fuel", "other"}
 
 
+@pytest.mark.needs("raw")
 def test_cleaned_total_equals_source_total(prices):
     """Rule 7: the sum of prices in the clean table equals the sum of every numeric 'Утга' cell in the raw workbook."""
     from src import nso_prices
@@ -63,6 +64,7 @@ def test_2024_to_2026_is_complete(prices):
     assert len(a) == 21 * 43 * 34
 
 
+@pytest.mark.needs("session2_prices")
 def test_matches_session2_interim_table(prices):
     old = pd.read_csv(ROOT / "data" / "interim" / "nso_prices" / "nso_prices_long.csv")
     assert len(old) == len(prices)

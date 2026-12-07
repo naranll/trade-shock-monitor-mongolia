@@ -32,3 +32,5 @@ data/interim/*
 !data/interim/inventory.csv
 !data/interim/*sha256*.csv
 !data/interim/gaali_coverage_matrix.*
+
+scratch/

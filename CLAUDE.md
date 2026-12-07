@@ -41,6 +41,7 @@ Do not just agree. If a plan overclaims, or the data cannot support it, say so a
 ## Repo map
 
 - `data/raw/`, `data/clean/`: sources and cleaned parquet
+- `data/reference/`: small hand-made tables kept in Git (`events_log.csv`)
 - `src/`: one small named function per cleaning step (notebooks and tests import these)
 - `tests/`: pytest checks for every clean table
 - `notebooks/`: one teaching notebook per clean table

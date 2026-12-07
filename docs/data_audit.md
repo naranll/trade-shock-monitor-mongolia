@@ -14,7 +14,7 @@ One line per check. Filled from the session 1-3 reports (`docs/inventory_report.
 | 7 | data.mn CPI by category: start year, categories | NSO CPI by group: 2006-01 to 2026-10, 14 groups, three base years (2015=100, 2020=100, 2023=100): never mix bases. | 2026-12-06 |
 | 8 | USD/MNT: monthly series found? source and start year | Yes: Bank of Mongolia daily files, 2015-01-01 to 2026-11-01 (USD and CNY), 5 calendar days missing; `data/clean/fx_monthly.parquet` (143 months). The file does not name the rate type. | 2026-12-06 |
 | 9 | Brent oil monthly (FRED): downloaded? | No file in `data/raw/`. | 2026-12-06 |
-| 10 | FAO Food Price Index CSV: downloaded? | **No.** `data/raw/fao/` is empty. `scripts/fetch_open_data.py` knows the URL; not run. | 2026-12-06 |
+| 10 | FAO Food Price Index CSV: downloaded? | **Yes**, 3 files in `data/raw/fao/`. `data/clean/fao_ffpi_monthly.parquet`: 443 continuous months, 1990-01 to 2026-11, nominal and real, 2014-2016=100. The CSV agrees with the workbook within 0.05 (nominal only). Both Annual sheets equal the mean of the months (2026: 11 months). Licence CC BY 4.0. | 2026-12-07 |
 | 11 | Aimag boundaries (geoBoundaries ADM1 MNG): downloaded? licence? | Yes, 22 polygons (21 aimags + Ulaanbaatar), boundary year 2017, built 2023-12-12. Data licence ODbL 1.0 (source OpenStreetMap); geoBoundaries asks for attribution (see `docs/data_sources.md`). | 2026-12-06 |
 | 12 | ERA5 (Copernicus CDS): account created, licence accepted? | Not checked. | |
 | 13 | Livestock numbers or losses by aimag, annual: found where? years covered? | Head counts by aimag and species, 1970-2025 (real CSVs in `statics-center/`). The livestock-loss series is national only and empty from 2018-01. | 2026-12-06 |
@@ -27,3 +27,6 @@ One line per check. Filled from the session 1-3 reports (`docs/inventory_report.
 - Checks 4-6: product matching between weekly and NSO prices is by name only.
 - 2026-12-07: Git stores `data/raw/` byte for byte, and `data/interim/extracted/` is rebuilt from the raw archives instead of being committed (`docs/notes/git_setup.md`).
 - The three weather tables (temperature, precipitation, snowstorm days) have 29 stations by name, no coordinates; a proposed station-to-aimag table is in `src/lookups/`.
+- 2026-12-07: horse meat export tonnes differ between NSO and gaali by +2.2% in 2025 (table in `docs/data_dictionary.md`). Cause unknown.
+- 2026-12-07: `data/reference/events_log.csv` holds 4 hand-researched events. Form is tested; **content is not verified**.
+- 2026-12-07: two FAO files went missing from `data/raw/fao/` and were restored from the owner's backup. All 238 listed files then matched their recorded hashes.

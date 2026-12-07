@@ -1,6 +1,6 @@
 # Data dictionary (data/clean/)
 
-Every table is built by `py -I scripts/s3_build_clean.py` from functions in `src/`, checked by `py -I -m pytest tests -q`, and explained step by step in `notebooks/`. Trade values are **thousand USD** (`_kusd`). Prices are **Mongolian tugrik**. Quantities carry the unit of their own line: never add quantities across HS codes or units (CLAUDE.md rule 4). 2026 is **January to October only**.
+Every table is built by `py -I scripts/s3_build_clean.py` from functions in `src/`, checked by `py -I -m pytest tests -q`, and the main steps are explained in `notebooks/`. Trade values are **thousand USD** (`_kusd`). Prices are **Mongolian tugrik**. Quantities carry the unit of their own line: never add quantities across HS codes or units (CLAUDE.md rule 4). 2026 is **January to October only**.
 
 ## trade_total.parquet (11 rows)
 Source: gaali extract 01 (6 files). Key: `year`. Built by `gaali.build_trade_total`. Notebook 01.
@@ -58,6 +58,8 @@ Source: extract 05 (goods x country). Key: `(year, hs4, unit, partner)`. Built b
 Known problems: **HS 9999 is not in this table** (not in the source). The table is therefore short of file 01 by the 9999 line: up to 0.384% (exports 2025) and 0.367% (imports 2026); exactly 0 gap in 2016-2020. The 8 blank-unit lines of file 02 are not in 05 either.
 
 ## partner_dim.csv (30 rows) - for your review
+The build writes this file **only if it does not exist**, so hand edits are kept. It therefore does not update when the trade data changes: to recompute it, rename the old file and run the build.
+
 Top 30 partners by exports + imports, 2016-2025, from `trade_by_partner`. Columns: `rank, partner_mn, partner_en, iso3, continent_mn, exp_value_kusd, imp_value_kusd, trade_kusd_2016_2025, share_of_all_trade, note`. English names and ISO3 codes were written from general knowledge, not from a file, so **review them**. China is 66.4% of the 2016-2025 total, Russia 11.6%, the other 28 together 20.4%; the 30 together are 98.4% and the remaining 196 partners 1.6%.
 
 ## nso_prices_monthly.parquet (179,405 rows)
@@ -95,6 +97,17 @@ Source: NSO exports (33 goods) and imports (48 goods) cumulative tables. Key: `(
 
 Known problems: differencing preliminary cumulative cuts carries revision noise (up to ~2% at month level, session 2). No negative months and no interior gaps were found; the only missing series is the quantity of imported packaged medicine (190 rows). The flour import unit is labelled `мян.т` (probably thousand tonnes, written without the `н`; not confirmed). The exports table has **no mutton or goat meat line**.
 
+### NSO against gaali: horse meat (HS 0205) export tonnes
+
+| period | NSO (this table) | gaali extract 05, all partners | gap |
+|---|---|---|---|
+| 2025, full year | 34,653.54 t | 33,900.54 t | +753.00 t (+2.2% of gaali) |
+| 2026, January-October | 27,039.82 t | 27,019.82 t | +20.00 t (+0.07%) |
+
+For frozen beef (HS 0202) and horse meat in 2016-2025 there are 20 good-year pairs. 19 agree within 0.05 t; the exception is horse meat 2025. Three of the 19 are beef years with zero in both sources, so 16 non-zero pairs agree. We do not know which side is right for 2025, or why they differ.
+
+**Default:** use **gaali** for partner splits (NSO has no partner column) and **NSO** for monthly totals (gaali extracts are annual). Do not multiply a gaali partner share by an NSO total and present the result as that partner's tonnage without saying so: for horse meat 2025 the two sources are 2.2% apart. This was checked for these two meats only, not for other goods.
+
 ## fx_monthly.parquet (143 rows)
 Source: Bank of Mongolia daily workbooks for USD and CNY (2015-01-01 to 2026-11-01). Key: `month`. Built by `fx.build_fx_monthly`. Notebook 04.
 
@@ -107,6 +120,34 @@ Source: Bank of Mongolia daily workbooks for USD and CNY (2015-01-01 to 2026-11-
 
 Known problems: the file does not say whether the rate is official, average or end of period (probably the daily official rate; unverified). 5 calendar days are missing from the source: 2016-01-31, 2016-03-11, 2019-01-12, 2019-01-13, 2019-02-03. Time stamps are 08:00 or 09:00 and were dropped.
 
+## fao_ffpi_monthly.parquet (443 rows)
+Source: `data/raw/fao/ffpi-data-2026-12.xlsx`, sheets `Indices_Monthly` and `Indices_Monthly_Real`. Key: `month`. Built by `fao.build_fao_ffpi_monthly`. Notebook 04.
+
+| column | type | meaning |
+|---|---|---|
+| month, date | str, datetime | `YYYY-MM`, first day of the month; 1990-01 to 2026-11 |
+| fpi, meat, dairy, cereals, oils, sugar | float | **nominal** FAO price indices |
+| fpi_real, ... sugar_real | float | the **real** (deflated) indices, as published by FAO |
+| base_period | str | `2014-2016=100` |
+| source_file, source_row, source_row_real | str, int, int | workbook name and Excel row on each sheet |
+
+Known problems: (1) a **world** price index, not a Mongolian price and not what Mongolia pays for imports. (2) FAO revises past months, so a newer download can change old values. (3) `food_price_indices_data.csv` agrees within 0.05 (it is rounded) but covers the nominal series only; the real series is checked only against `Annual_Real`. (4) Both Annual sheets equal the mean of the months; the 2026 value rests on 11 months. (5) The deflator behind the real series is not in the file. (6) `food_price_index_nominal_real.xlsx` (annual, from 1961) is kept in raw but not used.
+
+## data/reference/events_log.csv (4 events) - hand-researched, not verified
+Not a clean table: it is typed in by hand and is the master copy. Converted once from `docs/events_log_clean.xlsx` by `scripts/s4_convert_events_log.py`. Checked by `tests/test_events_log.py`.
+
+| column | meaning |
+|---|---|
+| event_id, event | key and short name |
+| start, end | `YYYY-MM-DD`. A blank `end` means **still running**, never "unknown" |
+| start_precision, end_precision | `day`, `month` or `year`. A month or year date is stored as the first day (start) or last day (end) of the period |
+| products_affected | free text |
+| source_urls | one or more links, `;`-separated |
+| date_retrieved | day the sources were read; the notes say where it does not cover every link |
+| start_confidence, end_confidence | `High`, `Medium-High`, `Medium`, `Low` |
+| notes_what_to_verify | open questions for each event |
+
+Known problems: the tests check form only (dates, links, labels), **not whether an event happened as written**. No link has been opened by a test or by the person who converted the file. Read `notes_what_to_verify` before using any date.
+
 ## Not produced
-- `fao_ffpi_monthly.parquet`: the FAO raw file is not in `data/raw/fao/` (empty). See `docs/session3_report.md`.
 - Proposals (not applied to any table): `src/lookups/aimag_polygon_proposed.csv` (22 polygons -> NSO names), `src/lookups/station_aimag_proposed.csv` (29 weather stations -> aimag), `src/lookups/good_groups_proposed.csv`.

@@ -1,9 +1,10 @@
-"""Session 3, task A: add the raw files that arrived after session 1 to data/interim/inventory.csv.
+"""Add the raw files that arrived after session 1 to data/interim/inventory.csv (written in session 3).
 
 Run from the repo root:   py -I scripts/s3_inventory_append.py
 Reads data/raw/ (read-only). Appends one row per file that is not yet in inventory.csv (idempotent: a second run adds nothing).
-New in session 3: data/raw/gaali-extracts/ (moved in), data/raw/fx/, data/raw/geoboundaries/. data/raw/fao/ is empty.
-The hash baseline for all of data/raw is data/interim/raw_sha256_session3_before.csv (written by hand-run hashing before any change).
+Added in session 3: data/raw/gaali-extracts/ (moved in), data/raw/fx/, data/raw/geoboundaries/. In session 4: data/raw/fao/.
+Each row's note names the session that added it. The hash baseline for all of data/raw is
+data/interim/raw_sha256_session3_before.csv (see scripts/s4_append_raw_baseline.py).
 """
 import csv
 import hashlib
@@ -18,6 +19,7 @@ RAW = ROOT / "data" / "raw"
 INV = ROOT / "data" / "interim" / "inventory.csv"
 SOURCE = {"gaali-extracts": "gaali (annual extracts 01-07)", "fx": "Bank of Mongolia FX (daily)",
           "geoboundaries": "geoBoundaries ADM1 MNG (OpenStreetMap-based)", "fao": "FAO Food Price Index"}
+SESSION = {"gaali-extracts": 3, "fx": 3, "geoboundaries": 3, "fao": 4}   # which session added each folder
 
 
 def sha256(p):
@@ -50,10 +52,8 @@ def main():
             row.update({"path": rel, "source": SOURCE[top], "ext": ext, "detected_type": true,
                         "size_bytes": p.stat().st_size, "n_sheets": len(sheets.split(" | ")) if sheets else "",
                         "sheet_names": sheets, "sha256": sha256(p),
-                        "notes": "added in session 3" + ("; gaali-extracts moved here from data/gaali-extracts/" if top == "gaali-extracts" else "")})
+                        "notes": f"added in session {SESSION[top]}" + ("; gaali-extracts moved here from data/gaali-extracts/" if top == "gaali-extracts" else "")})
             added.append(row)
-    if (RAW / "fao").exists() and not any((RAW / "fao").iterdir()):
-        print("data/raw/fao/ is EMPTY: the FAO Food Price Index file is not in the repository")
     with open(INV, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
