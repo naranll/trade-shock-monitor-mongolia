@@ -1,0 +1,44 @@
+good,good_group_proposed,note
+"Адууны мах, ястай, кг",meat,
+"Үхрийн мах, ястай, кг",meat,
+"Үхрийн мах, гуяны цул, кг",meat,
+"Хонины мах, ястай, кг",meat,
+"Ямааны мах, ястай, кг",meat,
+"Тахианы мах, гуя, кг, импортын",meat,"imported chicken, not livestock meat of Mongolia; kept in meat"
+"Сүү, үнээний, задгай, л",dairy,
+"Сүү, савласан, хайрцагтай, 1 л, дотоодын үйлдвэрийн",dairy,
+"Тараг, задгай, 1 л",dairy,
+"Цагаан будаа, кг",flour_cereal,
+"Шар будаа, задгай, кг, импортын",flour_cereal,
+"Гурил, 1-р зэрэг, савласан, кг, дотоодын үйлдвэрийн",flour_cereal,
+"Гурил, 2-р зэрэг, савласан, кг, дотоодын үйлдвэрийн",flour_cereal,
+"Талх, зүсээгүй, ш",flour_cereal,ambiguous: bread is a baked product; grouped with flour because it is made from it
+"Мандарин, кг, импортын",produce,
+"Алим, шар, кг, импортын",produce,
+"Үзэм, кг, импортын",produce,
+"Байцаа, кг, импортын",produce,
+"Улаан лооль, бөөрөнхий, кг, импортын",produce,
+"Амтат чинжүү, кг, импортын",produce,
+"Лууван, кг, импортын",produce,
+"Сонгино, кг, БНХАУ",produce,
+"Сармис, 1 булцуу, БНХАУ",produce,
+"Төмс, дотоод, кг",produce,"ambiguous: potato is a staple; grouped with produce, not cereal"
+"Бензин, А-92, 1 литр",fuel,
+"Дизелийн түлш, 1 литр",fuel,
+"Түлшний мод, шуудайгаар",fuel,ambiguous: household heating fuel (firewood); grouped with fuel
+"Өндөг, ш, дотоодын",other,ambiguous: eggs are often grouped with dairy; kept in other
+"Ургамлын тос, 1 л, импортын",other,ambiguous: cooking oil; kept in other
+"Элсэн чихэр, задгай, кг, импортын",other,ambiguous: sugar; kept in other
+"Цагаан архи, 0.75л",other,
+"Шар айраг, 0.5 л, шилтэй",other,
+"Янжуур тамхи, импортын",other,
+"Янжуур тамхи, дотоод",other,
+"Цемент, 1уут, БНХАУ",other,
+Эдийн саван,other,
+"Угаалгын нунтаг, 800 гр",other,
+"Аяга, таваг угаагч шингэн, 500мл",other,
+"Шүдэнз, толгой, ОХУ",other,
+Гуанзны хоолны үнэ,other,
+Гар нүүрийн саван,other,
+Эрэгтэй үс засуулах хөлс,other,
+"Эмэгтэй үс засуулах хөлс, энгийн тайралт",other,

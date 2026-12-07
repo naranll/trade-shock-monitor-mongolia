@@ -1,0 +1,3 @@
+# data/raw/ is read-only and hash-checked: store and check out its exact bytes,
+# whatever core.autocrlf says on this machine.
+data/raw/** -text

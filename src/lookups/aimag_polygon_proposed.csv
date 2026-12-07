@@ -1,0 +1,23 @@
+shapeName,shapeISO,nso_name,confidence,note
+Arkhangai,MN-073,Архангай,high,
+Bayan-Ölgii,MN-071,Баян-Өлгий,high,
+Bayankhongor,MN-069,Баянхонгор,high,
+Bulgan,MN-067,Булган,high,
+Darkhan-Uul,MN-037,Дархан-Уул,high,
+Dornod,MN-061,Дорнод,high,
+Dornogovi,MN-063,Дорноговь,high,
+Dundgovi,MN-059,Дундговь,high,
+Govi-Altai,MN-065,Говь-Алтай,high,
+Govisumber,MN-064,Говьсүмбэр,medium,NSO writes one word; other sources write Govi-Sumber
+Hovsgel,MN-041,Хөвсгөл,medium,ASCII spelling without ö; ISO 3166-2 code MN-041 is Khövsgöl
+Khentii,MN-039,Хэнтий,high,
+Khovd,MN-043,Ховд,high,
+Orkhon,MN-035,Орхон,high,split from Selenge in 1994; present in this 2017 boundary
+Selenge,MN-049,Сэлэнгэ,high,
+Sükhbaatar,MN-051,Сүхбаатар,high,the AIMAG; not the town Sükhbaatar in Selenge
+Töv,MN-047,Төв,high,surrounds Ulaanbaatar; the capital Zuunmod is a town inside this polygon
+Ulaanbaatar,MN-1,Улаанбаатар,high,"NSO price panel keeps UB as a separate 'capital' row, not an aimag"
+Uvs,MN-046,Увс,high,
+Zavkhan,MN-057,Завхан,high,
+Ömnögovi,MN-053,Өмнөговь,high,
+Övörkhangai,MN-055,Өвөрхангай,high,
