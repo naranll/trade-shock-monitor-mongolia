@@ -77,3 +77,40 @@ Anything not listed above is exploratory and is labelled as such wherever it app
 Each entry: date, what changed, why, and confirmation that the affected analysis had not yet been run.
 
 **Amendment 1, 2026-12-08.** This version supersedes the short draft in commit 3829b78. Both were committed before any model was fitted. No rule in sections 0-5 has changed since this version was first committed.
+
+**Amendment 2, 2026-12-08.** Implementation choices and commitments that version 1 left open, one added failure rule, and two facts about the sample.
+
+_Why._ Version 1 does not say how the baselines, the ridge penalty, the cross-validation, the bootstrap or the 80% interval are computed. Fixing them after seeing a result would be a silent choice. It also does not say what happens if a control's interval lies wholly below zero.
+
+_Not yet run._ As of this entry no forecasting model has been fitted to the NSO price series, and none of H1-H5 or checks 2.1 and 2.2 has been computed. The shared code has fitted made-up series only. Since version 1, the only new uses of the real series were counting months and units for mutton, FX and FAO, and one test that builds the mutton predictor table to count its rows (nothing is fitted or displayed).
+
+_Sample (facts, not changes)._
+
+- `fx_monthly` starts 2010-01, which meets the requirement in section 0.
+- For mutton the panel is 191 months, 2010-12 to 2026-10, with all 22 units in every month. The first row with every predictor is 2011-02. The initial window is 60 such rows (2011-02 to 2016-01), and there are **129 test months**, 2016-02 to 2026-10.
+
+_Implementation choices and commitments._
+
+1. **Last value** means no price change: the forecast of delta-log p is 0.
+2. **Seasonal naive** is delta-log p of the same month one year before the target.
+3. **AR(1)** is least squares with an intercept of delta-log p on its first lag, refitted on the same expanding window.
+4. **Ridge grid:** 13 values equally spaced in log10 from 0.001 to 1000. The objective is the sum of squared errors plus the penalty times the sum of squared coefficients. The penalty is chosen separately for M0 and M1, at every origin. A tie goes to the larger penalty.
+5. **Blocked cross-validation** inside each training window: the last three blocks of 12 months, each predicted by a fit on the rows before it. The criterion is the mean squared error over the 36 months.
+6. **Scaling:** the intercept is not penalised. Twelve month dummies and all other columns are standardised (mean and standard deviation of the rows being fitted, also inside each cross-validation fit) and penalised equally.
+7. **Bootstrap:** moving (overlapping) blocks of 6 test months; the two models' errors are resampled together; enough blocks are joined to reach the number of test months and then cut to it (22 blocks, cut from 132 to 129); 5000 resamples; percentile interval; seed 20261208. The "96.7% two-sided interval" runs from the 0.05/3 quantile to the 1 - 0.05/3 quantile.
+8. **80% prediction interval** (check 2.1): the point forecast plus the 10th and 90th percentiles of the 36 inner validation errors (actual minus forecast) at the chosen penalty. Baselines use their errors on the same 36 months. Every test month therefore has an interval.
+9. **A control (H4 or H5) wholly below zero** (rule added below).
+10. **Best baseline and the bootstrap statistic** (check 2.2). The best baseline is the one with the lowest mean squared error over the 129 test months, chosen once and not re-chosen inside each resample. This favours the baselines slightly. The skill score is recomputed on each resample from the resampled mean squared errors.
+11. **Percentiles** use linear interpolation between order statistics (the numpy default).
+12. **What the power simulation may change.** The power simulation uses assumed values only. No real mutton prices, FX or FAO values set its noise or coefficients. If it shows the pass rule almost never passes at plausible effect sizes, any change to the rule or thresholds is made by a further amendment committed before the H5 run.
+13. **Freeze and order.** The code for H5 is fixed at a commit whose hash is written into the output. H1-H4 run the same code with only the good and the FAO sub-index changed. Later changes go in by amendment. The H5 run comes before the exploratory aimag forecast.
+
+_Added row in the failure table of section 3._
+
+| Test fails                                         | What I will do                                                                                                                                    |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| H4 or H5 (control) interval lies wholly below zero | Report "control rule not met, M1 worse than M0". Do not trigger the leakage rule. Do not change the lags, the interval level or the penalty grid. |
+
+For H1-H3, an interval wholly below zero counts as "not supported" under the existing row.
+
+_Code._ `models/validation.py` and `models/features.py` implement choices 4-9, 10 (the bootstrap statistic) and 11. The baselines of choices 1-3, and the best-baseline selection in choice 10, are not written yet; they will go in `models/regress/baselines.py` before the real run. Where the code and this file disagree, this file governs and the code is a bug.
