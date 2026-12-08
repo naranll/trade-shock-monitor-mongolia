@@ -197,12 +197,14 @@ No rule in sections 0 to 5 or in Amendments 1 to 4 changes, except the section 3
 
 25. **Sample per good (facts, not changes).** Counted from months and units only (all 22 units present in each month), before any fit.
 
-    | ID  | Panel months | All 22 units in every month? | First row with every predictor | Initial window (60 rows) | Test months |
-    | --- | ------------ | ---------------------------- | ------------------------------ | ------------------------ | ----------- |
-    | H1  | [to fill]    | [to fill]                    | [to fill]                      | [to fill]                | [to fill]   |
-    | H2  | [to fill]    | [to fill]                    | [to fill]                      | [to fill]                | [to fill]   |
-    | H3  | [to fill]    | [to fill]                    | [to fill]                      | [to fill]                | [to fill]   |
-    | H4  | [to fill]    | [to fill]                    | [to fill]                      | [to fill]                | [to fill]   |
+    | ID  | Panel months             | All 22 units in every month? | First row with every predictor | Initial window (60 rows) | Test months              |
+    | --- | ------------------------ | ---------------------------- | ------------------------------ | ------------------------ | ------------------------ |
+    | H1  | 191 (2010-12 to 2026-10) | yes                          | 2011-02                        | 2011-02 to 2016-01       | 129 (2016-02 to 2026-10) |
+    | H2  | 191 (2010-12 to 2026-10) | yes                          | 2011-02                        | 2011-02 to 2016-01       | 129 (2016-02 to 2026-10) |
+    | H3  | 191 (2010-12 to 2026-10) | yes                          | 2011-02                        | 2011-02 to 2016-01       | 129 (2016-02 to 2026-10) |
+    | H4  | 191 (2010-12 to 2026-10) | yes                          | 2011-02                        | 2011-02 to 2016-01       | 129 (2016-02 to 2026-10) |
+
+    Recorded 2026-12-09 by `scripts/count_h1_h4_samples.py` (months and units only; no price loaded, differenced or fitted). No gap rule was triggered: all four goods are testable.
 
     **Rule if units or months are missing (fixed before the counts are read).**
     - The target stays the national median of all 22 units (section 0). No unit is dropped and no value is filled in.
