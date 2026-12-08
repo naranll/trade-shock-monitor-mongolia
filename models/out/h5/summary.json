@@ -1,0 +1,157 @@
+{
+ "h5": {
+  "hypothesis": "H5",
+  "role": "control",
+  "fao_column": "meat",
+  "skill": -0.037789319409706534,
+  "lo95": -0.07715761081187615,
+  "hi95": 0.0006872402858639079,
+  "level": 0.95,
+  "n_test": 129,
+  "outcome": "includes_zero",
+  "reading": "Control rule passes: the 95% interval includes zero. A control interval that includes zero is weak evidence: at a true 10% effect it still included zero in 46% to 68% of simulated runs, so it does not rule out an effect of that size (Amendment 3, item 16).",
+  "bootstrap": {
+   "block": 6,
+   "n_boot": 5000,
+   "seed": 20261208
+  }
+ },
+ "check_2_2": {
+  "best_baseline": "seasonal_naive",
+  "baseline_mse": {
+   "seasonal_naive": 0.0026965475163114373,
+   "last_value": 0.004330979309887574,
+   "ar1": 0.0028439045288646326
+  },
+  "level": 0.95,
+  "level_source": "Amendment 4",
+  "level_note": "useful = lower bound above zero; level and reading registered in Amendment 4",
+  "models": {
+   "m0": {
+    "skill": 0.4432856112771918,
+    "lo": 0.291211078452603,
+    "hi": 0.5838357561397587,
+    "useful": true
+   },
+   "m1": {
+    "skill": 0.4222477534217661,
+    "lo": 0.26205665012424617,
+    "hi": 0.5685321088315806,
+    "useful": true
+   }
+  }
+ },
+ "check_2_1": {
+  "m0": {
+   "coverage": 0.7596899224806202,
+   "mean_width": 0.0919284480235523,
+   "n_months": 129,
+   "passes": true
+  },
+  "m1": {
+   "coverage": 0.7596899224806202,
+   "mean_width": 0.09165843669178783,
+   "n_months": 129,
+   "passes": true
+  },
+  "seasonal_naive": {
+   "coverage": 0.7674418604651163,
+   "mean_width": 0.1279007081322759,
+   "n_months": 129,
+   "passes": true
+  },
+  "last_value": {
+   "coverage": 0.7906976744186046,
+   "mean_width": 0.15642108818164824,
+   "n_months": 129,
+   "passes": true
+  },
+  "ar1": {
+   "coverage": 0.7674418604651163,
+   "mean_width": 0.12785477815563093,
+   "n_months": 129,
+   "passes": true
+  },
+  "floor": 0.6,
+  "interval": "80%"
+ },
+ "models": {
+  "m0": {
+   "mse": 0.0015012068022053284,
+   "mae": 0.02942911545028367
+  },
+  "m1": {
+   "mse": 0.0015579363855538896,
+   "mae": 0.030112379308186953
+  },
+  "seasonal_naive": {
+   "mse": 0.0026965475163114373,
+   "mae": 0.04027527714716198
+  },
+  "last_value": {
+   "mse": 0.004330979309887574,
+   "mae": 0.052568817186139254
+  },
+  "ar1": {
+   "mse": 0.0028439045288646326,
+   "mae": 0.04015384517936849
+  }
+ },
+ "actions": [],
+ "power_ranges": {
+  "below_zero_at_effect_0": "3.7% to 12.6%",
+  "includes_zero_at_effect_10": "46% to 68%"
+ },
+ "run": {
+  "kind": "real",
+  "git": {
+   "commit": "0dc867004f174a18c50c321f0d28b09d99581753",
+   "dirty_files": []
+  },
+  "generated_at": "2026-12-08T11:47:31+00:00",
+  "command": "scripts/run_h5.py --approve-real-run",
+  "python": "3.12.0",
+  "numpy": "2.5.4",
+  "pandas": "2.2.3",
+  "data_dir": "D:\\Documents\\2_UniES\\3_DM\\trade-shock-monitor-mongolia\\data\\clean"
+ },
+ "sample": {
+  "first_row": "2011-02",
+  "first_test": "2016-02",
+  "last": "2026-10",
+  "n_test": 129,
+  "origin": "2026-10"
+ },
+ "data_vintage": {
+  "prices": {
+   "file": "nso_prices_monthly.parquet",
+   "sha256": "7bcaefcdcec7f3dbddd87014d6c45fe364e6be948c5d7ade375b749fc94c50e0",
+   "rows": 179405,
+   "last_month": "2026-10"
+  },
+  "fx": {
+   "file": "fx_monthly.parquet",
+   "sha256": "b9265d51e4afef7aa8b5153d5a0746083b4e1c3b5b8ce771612f98301182f2cc",
+   "rows": 203,
+   "last_month": "2026-11"
+  },
+  "fao": {
+   "file": "fao_ffpi_monthly.parquet",
+   "sha256": "6433d31664a90f58e621efa82be240878fae031c2fc72ae9e3930a55ffeae945",
+   "rows": 443,
+   "last_month": "2026-11"
+  }
+ },
+ "code_sha256": {
+  "models/features.py": "922bb88fabfaeb6d0be1314f03e83028f05e66afa2d77d8c806dc2d1189924e8",
+  "models/validation.py": "1dea0790236144e130986be7c852becb413779d573217479ea58d5b69ccc5de5",
+  "models/power.py": "fd705bd8d16b30c21dca019f0e6480b614bb0e1f5dd5dc685e907bf8e5a57e8b",
+  "models/regress/baselines.py": "8fb49bedfd8d74159c6d008a49e26dac386e45d2efeb1139540f73a9b57325dd",
+  "scripts/run_h5.py": "7fc7a906d200f781960075ee5268641a63480613cb6f94ace28d6f942300a79d"
+ },
+ "frozen_code_vs_power_simulation": {
+  "models/power.py": "equal",
+  "models/validation.py": "equal",
+  "models/features.py": "equal"
+ }
+}
