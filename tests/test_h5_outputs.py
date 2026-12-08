@@ -166,6 +166,28 @@ def test_coverage_and_width_recomputed_from_the_saved_predictions(dry):
         assert got["passes"] == bool(inside >= 0.60) and got["n_months"] == 129
 
 
+def test_coverage_of_exactly_60_percent_passes():
+    """Check 2.1 with Amendment 4, item 22: pooled coverage >= 0.60 passes, so exactly 0.60 passes."""
+    months = [str(m) for m in pd.period_range("2016-02", periods=10, freq="M")]
+    actual = np.linspace(-0.05, 0.05, 10)
+    rows = []
+    for k, m in enumerate(MODELS):
+        inside = 6 if m != "ar1" else 5                                 # 6 of 10 = 0.60 exactly; ar1 gets 5 of 10
+        half = np.where(np.arange(10) < inside, 1.0, -1.0)             # +1: interval holds the outcome; -1: it misses
+        pred = actual + 0.001 * (k + 1)
+        rows.append(pd.DataFrame({"model": m, "target": months, "actual": actual, "pred": pred,
+                                  "lo80": np.where(half > 0, actual - 0.01, actual + 0.01),
+                                  "hi80": np.where(half > 0, actual + 0.01, actual + 0.02),
+                                  "lam": np.nan, "n_train": 60}))
+    summary = H.summarize(pd.concat(rows, ignore_index=True), H.power_ranges())
+    cov = summary["check_2_1"]
+    assert cov["m0"]["coverage"] == 0.6 and cov["m0"]["passes"] is True
+    assert all(cov[m]["passes"] for m in MODELS if m != "ar1")
+    assert cov["ar1"]["coverage"] == 0.5 and cov["ar1"]["passes"] is False
+    coverage_actions = [a for a in summary["actions"] if a.startswith("Interval coverage")]
+    assert coverage_actions == [H.FAILURE_TABLE["coverage"] + " (model ar1)"]
+
+
 def test_every_model_has_mse_and_mae_from_the_same_months(dry):
     s, pred = dry["summary"], dry["pred"]
     for m in MODELS:

@@ -37,10 +37,9 @@ HYPOTHESIS = {"id": "H5", "good": "Хонины мах, ястай, кг", "fao_
               "fx_column": "mnt_per_usd", "role": "control"}                       # section 1, table row H5
 REGISTERED_SAMPLE = {"first_row": "2011-02", "first_test": "2016-02", "last": "2026-10", "n_test": 129}  # Amendment 2
 COVERAGE_FLOOR = 0.60          # check 2.1
-USEFUL_LEVEL = 0.95            # check 2.2. NOT stated in section 2.2: 95% follows the plan's ci95 (slice1_plan.md
-                               # section 7), and "excludes zero" is read as "lower bound above zero".
-USEFUL_LEVEL_SOURCE = None     # the amendment that registers both choices, e.g. "Amendment 4". While this is None,
-                               # or the text is not in docs/preregistrations.md, the real run refuses to start.
+USEFUL_LEVEL = 0.95            # check 2.2: 95% two-sided, useful = lower bound above zero (Amendment 4, item 19)
+USEFUL_LEVEL_SOURCE = "Amendment 4"  # registers both choices (items 19-22). If this text is not in
+                                     # docs/preregistrations.md, the real run refuses to start.
 PREREGISTRATION = ROOT / "docs" / "preregistrations.md"
 FAILURE_TABLE = {              # section 3 and Amendment 2, word for word
     "above_zero": ("H4 or H5 (control) shows a positive effect: Treat as evidence of shared trend or seasonality "
