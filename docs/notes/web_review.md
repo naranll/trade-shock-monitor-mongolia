@@ -50,3 +50,34 @@ Two rounds, each by a fresh subagent that received only `notes.md`, the design b
 | 14 | low | Extra subtitle in the title bar | Fixed: removed |
 
 Found by the engineer after round 2 and fixed: on a phone, a two-line event name covered its own markers.
+
+## Step 2: selection and expand/collapse (0 high, 9 medium, 13 low)
+
+One round, by a fresh subagent (not a fork) requested on Opus at medium effort, with `notes.md`, the brief, 16 screenshots and the `web/` source. It could not run the app. Fingerprints of 32 files were identical afterwards. The fixes below have **not** been reviewed again.
+
+| # | Severity | Finding | Outcome |
+|---|---|---|---|
+| 1 | medium | Govisumber's label and Sükhbaatar's value read as one | Fixed, with a check that also found Bayankhongor against Övörkhangai (fixed) |
+| 2 | medium | Selection card covers other units | Left: a floating card on the map covers something; every value is also in the list |
+| 3 | medium | Forecast month missing from the close-up axis | Fixed, checked at every size |
+| 4 | medium | Phone tables cut at the right | Fixed: text wraps, figures never split, forecast-change column dropped on phones |
+| 5 | medium | Timeline price strip thin; events above it, not on it | Left: same as step 1, needs a taller bottom panel. Owner's call |
+| 6 | medium | Backtest range almost invisible | Fixed: edge lines |
+| 7 | medium | Names in the ranked list about 15 px tall | Left: 22 rows must fit; the map is the other route |
+| 8 | medium | Focus lost after reset or collapse | Fixed and checked |
+| 9 | medium | Unit table hidden at 1280; headers scroll away | Partly: headers stay, a line says what is below; the table is still below the fold |
+| 10 | low | A selected unit's figures carry no "sample" word | Fixed |
+| 11 | low | "How this was made" beside "no model card" | Fixed wording |
+| 12 | low | Tied ranks not said | Fixed |
+| 13 | low | Timeline axis has no unit; label crossed by its line | Left: unit is in the panel title |
+| 14 | low | Card terms wrap mid-token | Partly: the date no longer splits |
+| 15 | low | Narrow expanded: last table row cut by the scroll box | Left: normal for a scroll box |
+| 16 | low | Timeline below the fold at 1280x720 | Left: the brief allows scrolling below 900 px |
+| 17 | low | Small fall and unchanged fills similar | Left: glyphs differ |
+| 18 | low | Sizes typed in CSS and components, not in tokens | Left: the brief says "all spacing and type", which overstates it; no colour or data value is typed |
+| 19 | low | A change under 0.005% would show an unsigned zero | Left: needs a price step the data does not have |
+| 20 | low | Proposed tag runs into the title; Escape | Tag fixed; Escape left |
+| 21 | low | Arrow glyphs read aloud on the button | Fixed |
+| 22 | low | "Hovsgel" spelling | Left: it is the boundary file's name; changing it is your call |
+
+Found by the engineer after the review and fixed: the first phone fix split numbers across lines; a check for that was added.
