@@ -58,7 +58,16 @@ Commit small. Before a large task, outline the plan in a few lines and wait for 
 
 ## Order of work
 
-Cut A first (about 12 hours): clean trade table, exposure features, PCA and clusters, one baseline price model, minimal map and charts. Only then extend. The full plan is in the project plan doc.
+`docs/preregistrations.md` governs every pre-registered test, including its amendments.
+
+Current: slice 1 (`docs/slice1_plan.md`): power simulation, the mutton control test (H5), an exploratory aimag mutton forecast, one JSON export and one chart.
+
+Later slices, not part of slice 1:
+- Exposure features, PCA and clusters.
+- The stress classifier.
+- The minimal map (slice 1 has one chart only).
+
+Clusters and the stress classifier each need their own dated amendment in `docs/preregistrations.md`, committed before any model of that slice is fitted. The full plan is in the project plan doc.
 
 ## Skills
 
