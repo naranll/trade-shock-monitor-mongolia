@@ -81,3 +81,42 @@ One round, by a fresh subagent (not a fork) requested on Opus at medium effort, 
 | 22 | low | "Hovsgel" spelling | Left: it is the boundary file's name; changing it is your call |
 
 Found by the engineer after the review and fixed: the first phone fix split numbers across lines; a check for that was added.
+
+## Real data (2 high, 6 medium, 4 low)
+
+One round, by a fresh subagent that could read the diff, the source files and the screenshots, and could not edit. It traced histories, changes, unchanged shares, the 129 backtest months, the forecast and the scores to their sources and found them right. File fingerprints were identical afterwards. It could not run the browser checks. A second round checked these fixes (below).
+
+| # | Severity | Finding | Outcome |
+|---|---|---|---|
+| 1 | high | The browser check for model ids could never fail: `\b` had been saved as a backspace byte | Fixed; the pattern is now tried on every id before use |
+| 2 | high | "FX to 2026-11" under the November forecast suggests look-ahead | Fixed: the page says what the forecast read (prices 2026-10, FX 2026-09, no FAO value) |
+| 3 | medium | The contract keyed national or unit on `level`, not `id` | Fixed and tested |
+| 4 | medium | A selected unit, expanded, showed national forecasts not called national and without the statement | Fixed and checked |
+| 5 | medium | Edited H5 outputs could pass the export | Fixed: both must be committed and clean; MAE, coverage and width are recomputed |
+| 6 | medium | Contradictory files passed the contract | Fixed, except one: a skill outside its own interval is allowed, since a percentile interval need not contain the estimate |
+| 7 | medium | H5 in the small panel did not say what it compares, or that it is weak | Fixed |
+| 8 | medium | Forecast change shown with an arrow and no range | Fixed: 80% range beside it |
+| 9 | low | Card: "did not help" too flat; "in advance" misleading | Fixed; the page also says the forecast was committed after November had ended |
+| 10 | low | Page would break if a baseline were published | Fixed in code; no file exercises it |
+| 11 | low | No tests for several refusals | Added |
+| 12 | low | Skill against last value published without an interval | Fixed: left `null` |
+
+Found by the engineer after the fixes: the right panel overflowed on the default view, which no browser check covered. Fixed, and the check added.
+
+## Real data, second round (1 high, 2 medium, 7 low)
+
+By another fresh subagent that could not edit. It found no wrong number on the page and no wrong-month or leakage error, and found that fix 1 above did not work and fixes 5 and 6 were partial. File fingerprints were identical afterwards. The fixes below have **not** been reviewed again.
+
+| # | Severity | Finding | Outcome |
+|---|---|---|---|
+| 1 | high | The id check read glued text ("Expandm0"), so an id in the subtitle or the skill line passed | Fixed: text is read piece by piece. Tried by showing the id on purpose: the check failed |
+| 2 | medium | A committed edit of the H5 outputs still passed the export | Fixed: unchanged since the freeze commit, and the summary must have the recorded hash. `predictions.csv` has no recorded hash and rests on Git history and the recomputed scores |
+| 3 | medium | "Mean width 854 MNT" over ten years of other price levels made November look unusually uncertain | Fixed: both widths in log change (0.092 backtest, 0.073 November) |
+| 4 | low | The contract accepted a wrong H5 skill or test count and an id as the unpublished model's label | Fixed and tested |
+| 5 | low | A unit view showed the method notes without saying they are national | Fixed |
+| 6 | low | Three browser checks were weaker than their names; none covered the unchanged-month flag | Fixed |
+| 7 | low | No test showed that the builder calls its guards | Added |
+| 8 | low | The card said the browser checks less than it does | Fixed |
+| 9 | low | A chart label spilled out of the close-up on a phone | Fixed: shorter words in a narrow close-up |
+| 10 | low | The H5 paragraph takes its interval level from check 2.2; H1 to H3 are registered at 96.7% | Open: no effect until they are run |
+

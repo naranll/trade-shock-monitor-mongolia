@@ -161,15 +161,19 @@ Known problems: the tests check form only (dates, links, labels), **not whether 
 
 ## Web JSON files (web/public/data/, tracked in Git)
 
-Built by `py -I scripts/build_web_data.py` (functions in `src/web_data.py`); tested by `tests/test_web_data.py`. The contract is `docs/slice1_plan.md` section 7 plus the proposed fields listed in `docs/notes/web_architecture.md`.
+Built by `py -I scripts/build_web_data.py` (`src/web_export.py` for the forecast, `src/web_data.py` for the rest); tested by `tests/test_web_export.py` and `tests/test_web_data.py`. The contract is `docs/json_contract.md`.
 
 | file | content | source |
 | --- | --- | --- |
-| mutton_forecast.sample.v1.json | **invented** prices (MNT per kg), forecasts, 129-month backtest predictions and scores: 22 units and their median, 2010-12 to 2026-10, seed 20261208. H1-H5 are listed with an empty status | none; no data table is read. H1-H5 names and roles as in `docs/preregistrations.md` |
+| mutton_forecast.v1.json | NSO bone-in mutton, MNT per kg: 22 units and their median, 191 months, 2010-12 to 2026-10; the frozen national forecast for 2026-11 with its baselines; M0's 129 backtest months; scores and H1-H5 status | `nso_prices_monthly.parquet`, `models/out/forecasts/mutton_national_2026-11.json`, `models/out/h5/summary.json` and `predictions.csv` |
 | events.v1.json | one record per logged event | `data/reference/events_log.csv` (names, dates, precision, confidence, links) and `src/lookups/event_public_text_proposed.csv` (public wording) |
 | mn_adm1.v1.json | 22 polygons keyed by NSO `geo_code`, with a label point | geoBoundaries ADM1 simplified file; ODbL, attribution shown on the map |
-| ../cards/web_data_flow.txt | the card the charts link to | a copy of `docs/cards/web_data_flow.md` (tested equal) |
+| ../cards/*.txt | the cards the charts link to | copies of `docs/cards/web_data_flow.md` and `mutton_national_forecast.md` (tested equal) |
 
 Rows dropped or changed:
+- forecast file: no month and no unit dropped; prices as in the clean table. The national price is the median of the 22 units. Derived in the exporter: the latest change, the rank, the share of unchanged months, forecast and backtest prices in MNT (price of the month before x exp(log change)), the forecast change and its range in percent, and mean backtest width in MNT (not shown) and in log change.
+- Not filled: forecasts and backtests for single units; update dates and original file names of the FX and FAO sources; the skill against last value (no interval); skill and interval of the two baselines that are not the best one; results of H1-H4.
 - events: no event dropped. `products_affected` and `notes_what_to_verify` are **not** published (working notes with unchecked figures); the proposed lookup replaces them. A blank end becomes `null`. The file is marked `text_status: "proposed"`.
 - map: coordinates rounded to 3 decimals and repeated points removed; features reordered largest first; `shapeName` kept as the English name (so "Hovsgel", "Govisumber"). Name matching uses the approved `data/reference/aimag_polygon.csv`.
+
+Reuse terms of the NSO price data have not been checked (`docs/data_sources.md`). The forecast file is a copy of part of that data inside Git.
