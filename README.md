@@ -27,7 +27,7 @@ Treat this folder as read-only: no script edits a file in it.
 | `gaali-extracts/` | 32 annual trade extracts (`.xlsx`), 2016-2026 | https://gaali.mn/statistic | four trade tables |
 | `statics-center/` | 13 NSO tables: average prices, key goods exports and imports, weather, livestock | https://www.1212.mn | price and monthly trade tables, station list |
 | `data-mn/` | 3 weekly price CSVs by aimag (mutton, beef, flour) | https://data.mn | price cross-check (step 3b) |
-| `fx/` | `currency-rate-USD.xlsx`, `currency-rate-CNY.xlsx` (daily) | https://mongolbank.mn/en/p/exchange-rates | exchange rate table |
+| `fx/` | `currency-rate-USD_2010.xlsx`, `currency-rate-CNY.xlsx` (daily); `currency-rate-USD.xlsx` (cross-check in the tests) | https://mongolbank.mn/en/p/exchange-rates | exchange rate table |
 | `geoboundaries/` | geoBoundaries ADM1 files for Mongolia | https://www.geoboundaries.org | aimag polygons |
 | `fao/` | `ffpi-data-2026-12.xlsx`, `food_price_indices_data.csv`, `food_price_index_nominal_real.xlsx` | https://www.fao.org/worldfoodsituation/foodpricesindex/en/ | FAO price index table |
 | `2016/` ... `2026/` | cumulative monthly customs reports | https://gaali.mn/statistic | no clean table yet; checked by the file fingerprint test |

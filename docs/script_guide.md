@@ -8,7 +8,7 @@ The cleaning logic itself is in `src/` (one small function per step, documented 
 
 **scripts/s3_build_clean.py** (core). Input: `data/raw/` (read-only). Steps: calls, in order, `gaali.build_all` (writes the four trade tables), `partners.write_partner_dim` (only if the file does not exist), `nso_prices.write_nso_prices_monthly`, `nso_trade.write_nso_trade_monthly`, `fx.write_fx_monthly`, `fao.write_fao_ffpi_monthly`, copies the geoBoundaries files, and rewrites the two `*_proposed.csv` lookups. Output: everything in `data/clean/`, `data/interim/geoboundaries/`, `src/lookups/`. What could go wrong: it overwrites the clean parquet tables, so a change in `src/` changes them silently until `pytest` is run; it also overwrites `aimag_polygon_proposed.csv` and `station_aimag_proposed.csv`, so hand edits to those two are lost; it stops at the first error without cleaning up half-written files.
 
-**scripts/s3_inventory_append.py** (core, small). Input: file lists under `data/raw/gaali-extracts`, `fx`, `geoboundaries`, `fao`. Steps: finds files not yet in `data/interim/inventory.csv`, sniffs their real type, hashes them, appends one row each, with a note naming the session that added the folder. Output: the appended `inventory.csv` (50 rows in session 3, 3 FAO rows in session 4). What could go wrong: the type sniffing in `lite_excel` is a peek, not a parser; a new file added later to an old folder would get that folder's session number; rerunning `build_inventory.py` rewrites the file and drops these rows (this script then puts them back).
+**scripts/s3_inventory_append.py** (core, small). Input: file lists under `data/raw/gaali-extracts`, `fx`, `geoboundaries`, `fao`. Steps: finds files not yet in `data/interim/inventory.csv`, sniffs their real type, hashes them, appends one row each, with a note naming the session that added the folder. Output: the appended `inventory.csv` (50 rows in session 3, 3 FAO rows in session 4, 1 FX row in session 5). What could go wrong: the type sniffing in `lite_excel` is a peek, not a parser; a new file added later to an old folder gets that folder's session number unless it is listed in `SESSION_BY_FILE`; rerunning `build_inventory.py` rewrites the file and drops these rows (this script then puts them back).
 
 ## evidence (session 1 and 2; rerun only if raw data changes)
 
@@ -124,3 +124,22 @@ The cleaning logic itself is in `src/` (one small function per step, documented 
 - `test_raw_folder_is_untouched`: fails once with every missing and changed path. It skips only when `data/raw/` holds no files at all.
 - `test_every_missing_and_changed_file_is_reported`: with made-up files, two missing and one edited are all reported.
 - `test_a_missing_or_empty_baseline_fails`: no list, or a list with only its title row, is a failure.
+
+## session 5: FX back to 2010
+
+**scripts/s5_append_raw_baseline.py** (core, small). Input: `data/raw/` (read-only) and `data/interim/raw_sha256_session3_before.csv`. Output: the same CSV with one new row, tagged 5, per unlisted raw file. It reuses `new_rows` from the session 4 script. What could go wrong: it tags every unlisted file as session 5, so do not reuse it in a later session.
+
+**src/fx.py** (changed)
+
+- `read_fx_daily(code, file_name)`: reads the daily file for a currency, or another named file for a cross-check.
+- `build_fx_monthly()`: one row per month from 2010-01 to 2026-11. CNY is left empty before 2015, and a month is "partial" only if a currency that has data is short of days.
+
+**tests/test_fx_geo.py** (FX checks)
+
+- `test_fx_starts_at_2010_01_with_no_missing_month`: 203 months in order, each with a USD rate.
+- `test_fx_cny_is_empty_before_2015_and_complete_after`: no CNY values appear from nowhere, and none go missing.
+- `test_fx_partial_months_are_flagged`: exactly the 21 months with missing days are flagged.
+- `test_new_usd_file_agrees_with_the_old_one_day_by_day`: every day in the old file has the same rate in the new one.
+- `test_fx_monthly_usd_agrees_with_the_old_file`: the table's USD means for 2015-01 to 2026-10 equal the old file's.
+- `test_fx_totals_equal_the_source_rows`: the table adds up to the same total as the daily rows it was built from.
+- `test_the_2010_usd_file_is_logged_as_session_5`: the new file is in the fingerprint list and the inventory.

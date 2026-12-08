@@ -6,24 +6,83 @@ import pandas as pd
 import pytest
 
 from conftest import ROOT, require
+from src import fx as fxm
 from src import geo, stations
 
 BASELINE = ROOT / "data" / "interim" / "raw_sha256_session3_before.csv"
+INVENTORY = ROOT / "data" / "interim" / "inventory.csv"
+NEW_USD = "data/raw/fx/currency-rate-USD_2010.xlsx"
 
 
-def test_fx_months_are_continuous(fx):
-    expected = pd.period_range("2015-01", "2026-11", freq="M").strftime("%Y-%m").tolist()
+def test_fx_starts_at_2010_01_with_no_missing_month(fx):
+    expected = pd.period_range("2010-01", "2026-11", freq="M").strftime("%Y-%m").tolist()
     assert fx["month"].tolist() == expected
+    assert fx["mnt_per_usd"].notna().all()
 
 
 def test_fx_rates_positive_and_plausible(fx):
-    assert (fx["mnt_per_usd"] > 1500).all() and (fx["mnt_per_usd"] < 4500).all()
-    assert (fx["mnt_per_cny"] > 200).all() and (fx["mnt_per_cny"] < 700).all()
+    assert (fx["mnt_per_usd"] > 1000).all() and (fx["mnt_per_usd"] < 4500).all()
+    cny = fx["mnt_per_cny"].dropna()
+    assert (cny > 200).all() and (cny < 700).all()
+
+
+def test_fx_cny_is_empty_before_2015_and_complete_after(fx):
+    before = fx["month"] < "2015-01"
+    assert fx.loc[before, "mnt_per_cny"].isna().all() and (fx.loc[before, "n_days_mnt_per_cny"] == 0).all()
+    assert fx.loc[~before, "mnt_per_cny"].notna().all() and (fx.loc[~before, "n_days_mnt_per_cny"] > 0).all()
+    assert not fx.loc[before, "source_file"].str.contains("CNY").any()
 
 
 def test_fx_partial_months_are_flagged(fx):
     assert (fx["n_days_mnt_per_usd"] <= fx["days_in_month"]).all()
-    assert fx.loc[fx["partial_month"], "month"].tolist() == ["2016-01", "2016-03", "2019-01", "2019-02", "2026-11"]
+    # the new USD file has no weekend rows until April 2011, and they were not filled
+    no_weekends = pd.period_range("2010-01", "2011-04", freq="M").strftime("%Y-%m").tolist()
+    later = ["2016-01", "2016-03", "2019-01", "2019-02", "2026-11"]
+    assert fx.loc[fx["partial_month"], "month"].tolist() == no_weekends + later
+
+
+def read_usd(file_name):
+    return fxm.to_daily(fxm.read_fx_daily("USD", file_name), "mnt_per_usd")
+
+
+@pytest.mark.needs("raw")
+def test_new_usd_file_agrees_with_the_old_one_day_by_day():
+    old, new = read_usd(fxm.OLD_USD_FILE), read_usd(fxm.SOURCE_FILES["USD"])
+    both = old.merge(new, on="day", how="left", suffixes=("_old", "_new"), validate="1:1")
+    assert len(both) == 4318 and both["mnt_per_usd_new"].notna().all()
+    assert (both["mnt_per_usd_old"] == both["mnt_per_usd_new"]).all()
+
+
+@pytest.mark.needs("raw")
+def test_fx_monthly_usd_agrees_with_the_old_file(fx):
+    """2026-11 is left out on purpose: the old file holds one day of it, the new file holds all 30."""
+    old = fxm.monthly_average(read_usd(fxm.OLD_USD_FILE), "mnt_per_usd")
+    old = old.assign(month=old["month"].astype(str)).query("month <= '2026-10'")
+    both = old.merge(fx, on="month", how="left", suffixes=("_old", "_new"), validate="1:1")
+    assert len(both) == 142
+    assert (both["mnt_per_usd_old"] - both["mnt_per_usd_new"]).abs().max() < 1e-9
+    assert (both["n_days_mnt_per_usd_old"] == both["n_days_mnt_per_usd_new"]).all()
+
+
+@pytest.mark.needs("raw")
+@pytest.mark.parametrize("code", ["USD", "CNY"])
+def test_fx_totals_equal_the_source_rows(fx, code):
+    """Mean times days, added over all months, is the sum of the daily rates from 2010-01 to 2026-11."""
+    name = fxm.CURRENCIES[code]
+    raw = fxm.read_fx_daily(code)
+    source = raw.loc[raw["date"] < "2026-12-01", "rate"]
+    assert fx[f"n_days_{name}"].sum() == len(source)
+    assert (fx[name] * fx[f"n_days_{name}"]).sum() == pytest.approx(source.sum(), rel=1e-12)
+
+
+@pytest.mark.parametrize("log, column, value", [(BASELINE, "added_in_session", "5"),
+                                                (INVENTORY, "notes", "added in session 5")],
+                         ids=["baseline", "inventory"])
+def test_the_2010_usd_file_is_logged_as_session_5(log, column, value):
+    with open(log, newline="", encoding="utf-8") as f:
+        rows = [r for r in csv.DictReader(f) if r["path"] == NEW_USD]
+    assert len(rows) == 1 and len(rows[0]["sha256"]) == 64
+    assert rows[0][column] == value
 
 
 @pytest.mark.needs("geo_copy")

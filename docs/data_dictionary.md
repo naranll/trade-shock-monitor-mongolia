@@ -108,17 +108,23 @@ For frozen beef (HS 0202) and horse meat in 2016-2025 there are 20 good-year pai
 
 **Default:** use **gaali** for partner splits (NSO has no partner column) and **NSO** for monthly totals (gaali extracts are annual). Do not multiply a gaali partner share by an NSO total and present the result as that partner's tonnage without saying so: for horse meat 2025 the two sources are 2.2% apart. This was checked for these two meats only, not for other goods.
 
-## fx_monthly.parquet (143 rows)
-Source: Bank of Mongolia daily workbooks for USD and CNY (2015-01-01 to 2026-11-01). Key: `month`. Built by `fx.build_fx_monthly`. Notebook 04.
+## fx_monthly.parquet (203 rows)
+Source: Bank of Mongolia daily workbooks, `currency-rate-USD_2010.xlsx` (USD) and `currency-rate-CNY.xlsx` (CNY). Months 2010-01 to 2026-11; the USD rows for 2026-12-01 to 07 are left out. Key: `month`. Built by `fx.build_fx_monthly`. Notebook 04.
 
 | column | meaning |
 |---|---|
 | month | `YYYY-MM` |
-| mnt_per_usd, mnt_per_cny | arithmetic mean of every calendar-day rate in the month (weekends carry the last published rate) |
-| n_days_mnt_per_usd, n_days_mnt_per_cny, days_in_month | days the mean rests on |
-| partial_month | True if a day is missing: 2016-01, 2016-03, 2019-01, 2019-02 and 2026-11 (one day only) |
+| mnt_per_usd, mnt_per_cny | arithmetic mean of every daily row the source file holds for the month; nothing is filled in. `mnt_per_cny` is empty for 2010-2014 (no source file) |
+| n_days_mnt_per_usd, n_days_mnt_per_cny, days_in_month | days the mean rests on; 0 means no data for that currency |
+| partial_month | True if a currency that has data in the month has fewer days than the calendar: 2010-01 to 2011-04, 2016-01, 2016-03, 2019-01, 2019-02 and 2026-11. For one currency, compare its `n_days` with `days_in_month` |
+| source_file | the file or files the row was built from |
 
-Known problems: the file does not say whether the rate is official, average or end of period (probably the daily official rate; unverified). 5 calendar days are missing from the source: 2016-01-31, 2016-03-11, 2019-01-12, 2019-01-13, 2019-02-03. Time stamps are 08:00 or 09:00 and were dropped.
+Known problems:
+- The rate type is not stated in the files (probably the daily official rate; unverified). See `docs/data_sources.md`.
+- **2010-01 to 2011-04 is averaged differently in effect.** The USD file has no weekend rows then (139 days absent: 132 weekend days and 7 weekdays), while later months include weekends. A one-off comparison with carrying the last rate forward moved the monthly log change by 0.05 percentage points on average and 0.18 at most in those months.
+- 5 more calendar days are missing: 2016-01-31, 2016-03-11, 2019-01-12, 2019-01-13, 2019-02-03.
+- 2026-11: USD rests on 30 days, CNY on 1 day only.
+- Time stamps are 08:00 or 09:00 and were dropped.
 
 ## fao_ffpi_monthly.parquet (443 rows)
 Source: `data/raw/fao/ffpi-data-2026-12.xlsx`, sheets `Indices_Monthly` and `Indices_Monthly_Real`. Key: `month`. Built by `fao.build_fao_ffpi_monthly`. Notebook 04.

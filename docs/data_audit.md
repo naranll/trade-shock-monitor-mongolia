@@ -12,7 +12,7 @@ One line per check. Filled from the session 1-3 reports (`docs/inventory_report.
 | 5 | data.mn milk: start date, gaps | No milk file in `data/raw/data-mn/`. The NSO weekly table by aimag has cow's milk from 2024-01-02, 99% filled. | 2026-12-06 |
 | 6 | data.mn flour: start date, gaps | Starts 2024-01-02; 99% filled. Matches NSO first-grade flour poorly (r = 0.37 on monthly changes). | 2026-12-06 |
 | 7 | data.mn CPI by category: start year, categories | NSO CPI by group: 2006-01 to 2026-10, 14 groups, three base years (2015=100, 2020=100, 2023=100): never mix bases. | 2026-12-06 |
-| 8 | USD/MNT: monthly series found? source and start year | Yes: Bank of Mongolia daily files, 2015-01-01 to 2026-11-01 (USD and CNY), 5 calendar days missing; `data/clean/fx_monthly.parquet` (143 months). The file does not name the rate type. | 2026-12-06 |
+| 8 | USD/MNT: monthly series found? source and start year | Yes: Bank of Mongolia daily files. `data/clean/fx_monthly.parquet`: 203 months, 2010-01 to 2026-11, none missing. USD from 2010-01-04; CNY only from 2015. No weekend rows before April 2011, not filled. The file does not name the rate type. | 2026-12-08 |
 | 9 | Brent oil monthly (FRED): downloaded? | No file in `data/raw/`. | 2026-12-06 |
 | 10 | FAO Food Price Index CSV: downloaded? | **Yes**, 3 files in `data/raw/fao/`. `data/clean/fao_ffpi_monthly.parquet`: 443 continuous months, 1990-01 to 2026-11, nominal and real, 2014-2016=100. The CSV agrees with the workbook within 0.05 (nominal only). Both Annual sheets equal the mean of the months (2026: 11 months). Licence CC BY 4.0. | 2026-12-07 |
 | 11 | Aimag boundaries (geoBoundaries ADM1 MNG): downloaded? licence? | Yes, 22 polygons (21 aimags + Ulaanbaatar), boundary year 2017, built 2023-12-12. Data licence ODbL 1.0 (source OpenStreetMap); geoBoundaries asks for attribution (see `docs/data_sources.md`). | 2026-12-06 |
@@ -30,3 +30,4 @@ One line per check. Filled from the session 1-3 reports (`docs/inventory_report.
 - 2026-12-07: horse meat export tonnes differ between NSO and gaali by +2.2% in 2025 (table in `docs/data_dictionary.md`). Cause unknown.
 - 2026-12-07: `data/reference/events_log.csv` holds 4 hand-researched events. Form is tested; **content is not verified**.
 - 2026-12-07: two FAO files went missing from `data/raw/fao/` and were restored from the owner's backup. All 238 listed files then matched their recorded hashes.
+- 2026-12-08: `fx_monthly` extended back to 2010-01 with `currency-rate-USD_2010.xlsx`. Its 4,318 days shared with the old USD file are identical (an agreement between two exports, not an independent check). USD for 2026-11 changed from 3599.28 (1 day) to 3604.36 (30 days).
