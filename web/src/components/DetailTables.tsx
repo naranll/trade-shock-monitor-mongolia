@@ -1,6 +1,6 @@
 /** The tables of the right panel: the target month by method, scores, registered tests and all units. */
 import { Change } from './Change';
-import { price, share, signed } from '../data/format';
+import { levelText, price, share, signed } from '../data/format';
 import type { Evaluation, ForecastRow, Series } from '../data/types';
 
 const interval = (ci: [number, number], digits: number) => `${signed(ci[0], digits)} to ${signed(ci[1], digits)}`;
@@ -85,11 +85,11 @@ export function MethodTable({ evaluation, level }: { evaluation: Evaluation; lev
 }
 
 export function HypothesisTable({ evaluation }: { evaluation: Evaluation }) {
-  const run = evaluation.hypotheses.filter((h) => h.skill !== null && h.ci95 !== null);
+  const run = evaluation.hypotheses.filter((h) => h.skill !== null && h.ci !== null);
   return (
     <>
       <table className="data-table">
-        <caption>Pre-registered tests: does the FAO index add to the forecast?</caption>
+        <caption>Pre-registered tests of an FAO index as an extra input, good by good</caption>
         <thead>
           <tr>
             <th scope="col">Test</th>
@@ -112,7 +112,7 @@ export function HypothesisTable({ evaluation }: { evaluation: Evaluation }) {
       {run.map((h) => (
         <p key={h.id} className="table-note">
           {h.id}, {h.good}: skill with the FAO index against without it {signed(h.skill!, 3)},{' '}
-          {share(evaluation.level)} interval {interval(h.ci95!, 3)}, {h.n_test_months} test months. {h.note}{' '}
+          {levelText(h.ci_level!)} interval {interval(h.ci!, 3)}, {h.n_test_months} test months. {h.note}{' '}
           {h.reading}
         </p>
       ))}

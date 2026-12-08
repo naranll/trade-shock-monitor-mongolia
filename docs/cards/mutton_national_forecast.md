@@ -20,7 +20,7 @@ All from `models/out/h5/summary.json`, 129 test months (2016-02 to 2026-10), wal
 - **H5 (does the FAO meat index improve M0?):** skill -0.038, interval -0.077 to +0.001. The interval includes zero, only just, so the control passes. This is weak evidence: at a true 10% effect the interval still included zero in 46% to 68% of simulated runs.
 - **November:** not scored.
 
-**What may be said about November.** A one-month pre-committed forecast, committed on 2026-12-08: after November had ended, but before the official monthly November figure was known to the project. It is not a blind test: weekly November prices were already in the raw data, and weekly prices for the week of 2026-12-07 were displayed to the assistant for some aimags before the freeze. No model input used weekly data (`docs/notes/forecast_freeze.md`). One month is an anecdote.
+**What may be said about November.** A one-month pre-committed forecast, committed on 2026-12-08: after November had ended, but before the official monthly November figure was known to the project. It is not a blind test, because weekly November prices were available at freeze time: they were already in the raw data, and weekly prices for the week of 2026-12-07 were displayed to the assistant for some aimags before the freeze. No model input used weekly data (`docs/notes/forecast_freeze.md`). One month is an anecdote.
 
 ## 5. How it could be wrong
 - Leakage checks done: no shuffling; penalty and scaling fitted inside each training window; FX and FAO lagged at least 2 months.
@@ -41,6 +41,6 @@ Learned: the coefficients, refitted each month. Chosen in advance: the columns, 
 **If November lands inside the range, is the model right?** No. A correct 80% range misses one month in five, and a wrong one can easily hit once. The 129-month backtest is the evidence; November is a commitment kept on record.
 
 ## 8. The 30-second version
-"A small regression on season, momentum and the exchange rate beat a same-month-last-year rule over 129 months, skill 0.44. Adding the world meat index showed no detectable gain, as we expected for mutton, though the test is too weak to rule out a modest effect. I committed a November forecast before I knew the official monthly figure, but after the month had ended and with weekly prices in the raw data: it is one month, and not a blind one."
+"A small regression on season, momentum and the exchange rate beat a same-month-last-year rule over 129 months, skill 0.44. Adding the world meat index showed no detectable gain, as we expected for mutton, though the test is too weak to rule out a modest effect. I committed a November forecast before the official monthly figure was known to the project. The month had already ended and weekly prices were available, so it is not a blind test, and it is only one month."
 
 To reproduce: `py -I scripts/freeze_forecast.py --preview` (recomputes and prints, writes nothing; it refuses once the price table holds November)

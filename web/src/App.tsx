@@ -6,6 +6,7 @@ import { SummaryPanel } from './components/SummaryPanel';
 import { AimagMap } from './components/AimagMap';
 import { ForecastPanel } from './components/ForecastPanel';
 import { TimelinePanel } from './components/TimelinePanel';
+import { SourcesFooter } from './components/SourcesFooter';
 
 export function App() {
   const [data, setData] = useState<Dashboard | null>(null);
@@ -36,45 +37,48 @@ export function App() {
   const shown = data.units.find((u) => u.id === selectedId) ?? data.national;
 
   return (
-    <div className="frame">
-      <TitleBar meta={data.forecast.metadata} />
-      <p className="sr-only" aria-live="polite">
-        Showing {shown.name_en}
-      </p>
-      <main className={expanded ? 'dashboard expanded' : 'dashboard'}>
-        {/* map first in the document: on a narrow screen it is shown first */}
-        <AimagMap
-          map={data.map}
-          units={data.units}
-          month={data.national.summary.last_month}
-          priceUnit={unitText(data.forecast.metadata.good.unit)}
-          goodName={data.forecast.metadata.good.name_en}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
-        />
-        <SummaryPanel
-          meta={data.forecast.metadata}
-          shown={shown}
-          units={data.units}
-          onSelect={setSelectedId}
-          onCollapse={() => setExpanded(false)}
-        />
-        <ForecastPanel
-          file={data.forecast}
-          shown={shown}
-          units={data.units}
-          expanded={expanded}
-          onToggle={() => setExpanded((on) => !on)}
-          onSelect={setSelectedId}
-        />
-        <TimelinePanel
-          meta={data.forecast.metadata}
-          national={data.national}
-          events={data.events.events}
-          textStatus={data.events.text_status}
-          card={data.events.card}
-        />
-      </main>
-    </div>
+    <>
+      <div className="frame">
+        <TitleBar meta={data.forecast.metadata} />
+        <p className="sr-only" aria-live="polite">
+          Showing {shown.name_en}
+        </p>
+        <main className={expanded ? 'dashboard expanded' : 'dashboard'}>
+          {/* map first in the document: on a narrow screen it is shown first */}
+          <AimagMap
+            map={data.map}
+            units={data.units}
+            month={data.national.summary.last_month}
+            priceUnit={unitText(data.forecast.metadata.good.unit)}
+            goodName={data.forecast.metadata.good.name_en}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+          />
+          <SummaryPanel
+            meta={data.forecast.metadata}
+            shown={shown}
+            units={data.units}
+            onSelect={setSelectedId}
+            onCollapse={() => setExpanded(false)}
+          />
+          <ForecastPanel
+            file={data.forecast}
+            shown={shown}
+            units={data.units}
+            expanded={expanded}
+            onToggle={() => setExpanded((on) => !on)}
+            onSelect={setSelectedId}
+          />
+          <TimelinePanel
+            meta={data.forecast.metadata}
+            national={data.national}
+            events={data.events.events}
+            textStatus={data.events.text_status}
+            card={data.events.card}
+          />
+        </main>
+      </div>
+      <SourcesFooter />
+    </>
   );
 }

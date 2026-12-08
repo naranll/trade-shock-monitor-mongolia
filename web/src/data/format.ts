@@ -31,6 +31,9 @@ export function percentChange(change: number): string {
 
 export const share = (value: number): string => `${Math.round(value * 100)}%`;
 
+/** An interval level keeps one decimal when it has one: 0.9667 is "96.7%", not "97%". */
+export const levelText = (value: number): string => `${Number((value * 100).toFixed(1))}%`;
+
 /** A date shown only as exactly as the source knows it. */
 export function eventDate(date: string, precision: 'day' | 'month' | 'year'): string {
   return date.slice(0, { day: 10, month: 7, year: 4 }[precision]);

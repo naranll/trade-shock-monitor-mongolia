@@ -9,7 +9,7 @@ import { Change } from './Change';
 import { HypothesisTable, MethodTable, TargetTable, UnitTable } from './DetailTables';
 import { forecastOption } from './forecastOption';
 import { CHART_MONTHS, CLOSEUP_SHARE, CLOSEUP_SHARE_WIDE } from '../theme/layout';
-import { price, share, shortCommit, signed, unitText } from '../data/format';
+import { levelText, price, share, shortCommit, signed, unitText } from '../data/format';
 import type { ForecastFile, Series } from '../data/types';
 
 interface Props {
@@ -92,8 +92,8 @@ export function ForecastPanel({ file, shown, units, expanded, onToggle, onSelect
         <p>Interval: {meta.method.interval_method}.</p>
         <p>Skill is 1 minus the ratio of squared errors to those of the method compared with.</p>
         <p>
-          Pre-registration version {meta.preregistration.version}, amendments{' '}
-          {meta.preregistration.amendments.join(', ')}. Forecast made with code at commit{' '}
+          When frozen, the forecast stood under pre-registration version {meta.preregistration.version}, amendments{' '}
+          {meta.preregistration.amendments.join(', ')}. It was made with code at commit{' '}
           {shortCommit(meta.code_commit)}, committed in {shortCommit(meta.forecast_source.committed_in)}; H5 run at{' '}
           {shortCommit(meta.forecast_source.h5_commit)}.
         </p>
@@ -200,11 +200,11 @@ export function ForecastPanel({ file, shown, units, expanded, onToggle, onSelect
                 )}
                 <dt>{level} ranges that held the price</dt>
                 <dd>{share(backtest.coverage80)}</dd>
-                {h5?.skill != null && h5.ci95 && (
+                {h5?.skill != null && h5.ci && h5.ci_level != null && (
                   <>
-                    <dt>H5: FAO meat index added to M0 ({share(evaluation.level)} interval)</dt>
+                    <dt>H5: FAO meat index added to M0 ({levelText(h5.ci_level)} interval)</dt>
                     <dd>
-                      {signed(h5.skill, 3)} ({signed(h5.ci95[0], 3)} to {signed(h5.ci95[1], 3)})
+                      {signed(h5.skill, 3)} ({signed(h5.ci[0], 3)} to {signed(h5.ci[1], 3)})
                     </dd>
                     <dd className="note">
                       Negative {h5.status}

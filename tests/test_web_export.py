@@ -131,11 +131,13 @@ def test_h5_is_the_run_result_in_its_own_words_and_h1_to_h4_are_not_run(payload,
     for ident in ("H1", "H2", "H3", "H4"):
         assert rows[ident]["status"] == "not run" and rows[ident]["skill"] is None
     h5, source = rows["H5"], summary["h5"]
-    assert (h5["status"], h5["skill"], h5["ci95"]) == ("control passes", source["skill"],
+    assert (h5["status"], h5["skill"], h5["ci"]) == ("control passes", source["skill"],
                                                        [source["lo95"], source["hi95"]])
     assert h5["reading"] == source["reading"] and h5["n_test_months"] == source["n_test"]
     # the short line of the small panel must stay within what the full reading says
-    assert h5["short_reading"].startswith("Weak evidence") and "weak evidence" in source["reading"]
+    assert h5["short_reading"].startswith("No gain detected (weak evidence)")
+    assert "weak evidence" in source["reading"] and source["lo95"] <= 0
+    assert h5["ci_level"] == source["level"] and all(rows[i]["ci_level"] is None for i in ("H1", "H2", "H3", "H4"))
     # the page says "narrowly": that wording is only right while the interval clears zero by a hair
     assert source["lo95"] < 0 < source["hi95"] < 0.001
     assert h5["note"] == "Narrowly: the upper end of the interval is +0.0007."
@@ -143,8 +145,10 @@ def test_h5_is_the_run_result_in_its_own_words_and_h1_to_h4_are_not_run(payload,
 
 def test_hypotheses_are_named_as_registered(payload):
     registered = (ROOT / "docs" / "preregistrations.md").read_text(encoding="utf-8")
-    rows = {cells[1]: cells for cells in ([c.strip() for c in line.split("|")] for line in registered.splitlines())
-            if len(cells) > 5 and cells[1] in {"H1", "H2", "H3", "H4", "H5"}}
+    rows = {}
+    for cells in ([c.strip() for c in line.split("|")] for line in registered.splitlines()):
+        if len(cells) > 5 and cells[1] in {"H1", "H2", "H3", "H4", "H5"}:
+            rows.setdefault(cells[1], cells)       # the first table is section 1; amendments add their own later
     for h in payload["evaluation"]["hypotheses"]:
         assert h["good"] == rows[h["id"]][3] and h["role"] == rows[h["id"]][-2], h["id"]
     assert payload["metadata"]["preregistration"]["amendments"] == [1, 2, 3, 4]
@@ -160,6 +164,22 @@ def test_backtest_is_the_published_models_saved_predictions(payload, mutton):
     previous = np.array([price[str(pd.Period(r["month"], "M") - 1)] for r in rows])
     for key, column in (("price_mnt", "pred"), ("lo80", "lo80"), ("hi80", "hi80")):
         np.testing.assert_allclose(np.log(np.array([r[key] for r in rows]) / previous), saved[column], atol=1e-12)
+
+
+def test_the_preregistration_shown_is_the_one_in_force_at_the_freeze(payload):
+    """Amendment 5 came after the forecast was frozen, so the page must not list it for the forecast."""
+    shown = payload["metadata"]["preregistration"]
+    assert shown == web_export.preregistration(web_export.frozen_commit())
+    assert shown["amendments"] == [1, 2, 3, 4]
+    assert web_export.preregistration("HEAD")["amendments"][:4] == [1, 2, 3, 4]
+
+
+def test_the_level_shown_is_the_one_in_the_summary(summary, frozen):
+    """Check 2.2 and H5 are both at 95%, so only a changed summary shows which of the two is read."""
+    changed = copy.deepcopy(summary)
+    changed["h5"]["level"] = 0.9
+    rows = {h["id"]: h for h in web_export.evaluation(frozen, changed)["hypotheses"]}
+    assert rows["H5"]["ci_level"] == 0.9
 
 
 # ---------------------------------------------------------------- vintage, words and names
@@ -202,6 +222,9 @@ def test_the_november_wording_follows_the_disclosure(payload):
     for phrase in ("pre-committed", "official monthly", "not a blind test", "weekly November prices"):
         assert phrase in note and phrase in disclosure, phrase
     assert "One month is an anecdote." in note
+    # the disclosure's own sentence, with the month named
+    sentence = "It is not a blind test, because weekly November prices were available at freeze time."
+    assert sentence in note and sentence in disclosure
     published = [PUBLIC.read_text(encoding="utf-8")] + [
         (ROOT / "web" / "public" / public).read_text(encoding="utf-8-sig") for _, public in web_data.CARDS]
     assert not any("prospective" in text.lower() for text in published)
@@ -300,6 +323,7 @@ def test_saved_actuals_that_do_not_match_the_prices_are_refused(inputs):
 
 
 @pytest.mark.parametrize("answers, expected", [
+    ({"rev-parse": "true", "log": "abc"}, "shallow clone"),
     ({"log": ""}, "not committed"),
     ({"log": "abc", "status": " M file"}, "uncommitted changes"),
     ({"log": "abc", "status": "", "diff": "file"}, "changed after it was committed"),
@@ -368,6 +392,16 @@ def test_nothing_is_written_when_the_export_refuses(monkeypatch, tmp_path):
 
 # ---------------------------------------------------------------- the contract catches a broken file
 
+@pytest.mark.parametrize("level, accepted", [(1 - 0.1 / 3, True), (0.95, False)])
+def test_a_confirmatory_test_is_shown_at_its_registered_level(payload, level, accepted):
+    """H1 to H3 are registered at 96.7%, not at the 95% of the controls."""
+    changed = copy.deepcopy(payload)
+    next(h for h in changed["evaluation"]["hypotheses"] if h["id"] == "H1").update(
+        status="not detected by this design", skill=0.01, ci=[-0.02, 0.04], ci_level=level, n_test_months=100,
+        reading="x", short_reading="x")
+    problems = web_contract.check_payload(changed)
+    assert (problems == []) == accepted, problems
+
 def unit(p, i=3):
     return p["series"][i]
 
@@ -412,7 +446,7 @@ def hypothesis(p, ident):
     (lambda p: p["evaluation"]["hypotheses"].pop(), "H1 to H5"),
     (lambda p: hypothesis(p, "H4").update(skill=0.0), "was not run has no result"),
     (lambda p: hypothesis(p, "H5").update(reading=None), "a run test needs"),
-    (lambda p: hypothesis(p, "H5").update(ci95=[0.1, 0.2]), "status must be 'control failed'"),
+    (lambda p: hypothesis(p, "H5").update(ci=[0.1, 0.2]), "status must be 'control failed'"),
     (lambda p: hypothesis(p, "H5").update(status="supported"), "status must be 'control passes'"),
     (lambda p: p["series"][0].update(level="aimag", forecast=None, backtest=None), "only the series 'national'"),
     (lambda p: unit(p).update(level="national", forecast=copy.deepcopy(p["series"][0]["forecast"])),
@@ -428,6 +462,9 @@ def hypothesis(p, ident):
     (lambda p: p["series"][0]["backtest"]["predictions"][3].pop("hi80"), "missing 'hi80'"),
     (lambda p: p["series"][0]["summary"].update(forecast_change_range_pct=[0.0, 1.0]), "forecast change or its range"),
     (lambda p: p["series"][0]["backtest"].update(mean_width_dlog=0.5), "backtest.mean_width_dlog"),
+    (lambda p: hypothesis(p, "H5").update(ci_level=None), "a run test needs"),
+    (lambda p: hypothesis(p, "H5").update(ci_level=0.8), "registered interval level"),
+    (lambda p: hypothesis(p, "H1").update(ci_level=0.95), "was not run has no result"),
     (lambda p: hypothesis(p, "H5").update(skill=0.5), "H5 skill is not"),
     (lambda p: hypothesis(p, "H5").update(n_test_months=12), "another number of test months"),
     (lambda p: p["evaluation"]["not_published"].update(model_label="m1"), "not the id"),

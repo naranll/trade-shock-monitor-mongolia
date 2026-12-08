@@ -146,6 +146,18 @@ check((await cardName(page)) === '', 'no card at start');
 check((await crowded(page)).length === 0, `1440 map labels crowd: ${(await crowded(page)).join('; ')}`);
 check(await hasForecastMonth(page), '1440: the forecast month is on the axis');
 await checkWords(page, 'national');
+const footer = (await page.locator('footer.sources').innerText()).replace(/\s+/g, ' ');
+for (const part of [
+  'National Statistics Office of Mongolia: monthly prices. Terms of reuse: to check',
+  'Bank of Mongolia',
+  'FAO Food Price Index: CC BY 4.0',
+  'not in the forecast',
+  'geoBoundaries',
+  'Open Database License 1.0',
+  'data.mn',
+]) {
+  check(footer.includes(part), `footer says: ${part}`);
+}
 // the id check itself, on ids that sit against their neighbours as table cells and paragraphs do
 for (const html of ['<table><tbody><tr><th>m1</th><td>0.00156</td></tr></tbody></table>', '<p>Expand</p><p>m0, x</p>']) {
   await page.evaluate((h) => {
@@ -172,7 +184,8 @@ check(panel.includes(`${whole(national.forecast.lo80)} to ${whole(national.forec
 check(panel.includes('Log change'), 'log change shown');
 check(panel.includes('Negative control passes, narrowly'), 'H5 shown as a negative control that passes narrowly');
 check(panel.includes('FAO meat index'), 'H5 says what it compares');
-check(panel.includes('Weak evidence'), 'H5 is called weak evidence in the small panel');
+check(panel.includes('No gain detected (weak evidence)'), 'H5 in the small panel: no gain, and weak evidence');
+check(panel.includes('Not used in the forecast'), 'the small panel says the index is not used');
 const left = await page.locator('.area-left .stats').innerText();
 check(left.includes('80%') && left.includes('−3.8%') && left.includes('+3.5%'), 'forecast change has its range');
 await page.locator('.how summary').click();
@@ -378,6 +391,33 @@ for (const [name, w, h] of [
   check((await brokenWords(other)).length === 0, `${name} national words broken: ${(await brokenWords(other)).join(' | ')}`);
   check((await sideways(other)).length === 0, `${name} national tables cut: ${(await sideways(other)).join('; ')}`);
   await shot(other, `${name}_expanded_national`);
+  await other.close();
+}
+
+// the level of each test is its own: a made-up run of H1, only in this browser, must show 96.7%
+{
+  const later = structuredClone(data);
+  Object.assign(later.evaluation.hypotheses[0], {
+    status: 'not detected by this design',
+    skill: 0.01,
+    ci: [-0.02, 0.04],
+    ci_level: 1 - 0.1 / 3,
+    n_test_months: 100,
+    reading: 'Made up for a test.',
+    short_reading: 'Made up for a test.',
+  });
+  // a level H5 never has, so that one read from check 2.2 instead would show
+  later.evaluation.hypotheses[4].ci_level = 0.9;
+  const other = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await other.route('**/mutton_forecast.v1.json', (route) => route.fulfill({ json: later }));
+  await other.goto(url, { waitUntil: 'networkidle' });
+  const small = (await other.locator('.evaluation').innerText()).replace(/\s+/g, ' ');
+  check(small.includes('added to M0 (90% interval)'), 'the small panel takes the level from the H5 row');
+  await other.locator('.area-right button[aria-expanded="false"]').click();
+  await settle(other);
+  const text = await other.locator('.detail-lower').innerText();
+  check(text.includes('96.7% interval −0.020 to +0.040'), 'H1 is shown at its own level, 96.7%');
+  check(text.includes('90% interval −0.077 to +0.001'), 'the H5 paragraph takes the level from its row');
   await other.close();
 }
 

@@ -44,7 +44,9 @@ export interface Hypothesis {
   role: string;
   status: string;
   skill: number | null;
-  ci95: [number, number] | null;
+  /** The interval at this test's own registered level: 0.95 for the controls, about 0.967 for H1 to H3. */
+  ci: [number, number] | null;
+  ci_level: number | null;
   n_test_months: number | null;
   reading: string | null;
   short_reading: string | null;

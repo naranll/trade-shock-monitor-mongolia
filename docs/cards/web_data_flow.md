@@ -20,7 +20,7 @@ The page itself estimates nothing. It shows the results of `models/out/h5/summar
 - An unchanged price may be carried forward, not a real observation of no change.
 - A map of one month's changes shows differences that may be noise. No test says an aimag is unusual.
 - The November forecast could be read as a test. Guard: the page says it is not a blind test and that one month is an anecdote.
-- The page is static. After NSO publishes November it still says "not scored" until it is rebuilt.
+- The page is static. After NSO publishes November it still says "not scored": the export cannot score yet, and it refuses a newer price table.
 - The contract is checked when Python writes a file. The browser checks only the version, that the national forecast and backtest are there, and that units match the map.
 - A hand edit of a JSON file would be caught by the tests only if the tests are run.
 - The terms of reuse of the NSO price data have not been checked (`docs/data_sources.md`).

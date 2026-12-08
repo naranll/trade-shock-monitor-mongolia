@@ -57,7 +57,8 @@ def _require(ok, what):
 
 
 def _git(*args):
-    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+                          check=True).stdout.strip()
 
 
 def require_committed(path, since=None):
@@ -73,6 +74,8 @@ def require_committed(path, since=None):
 def frozen_commit(path=FROZEN):
     """The commit that added the frozen file. Refuses if it was never committed or has changed since."""
     name = path.relative_to(ROOT).as_posix()
+    # in a shallow clone the oldest commit seems to add every file, so the history proves nothing
+    _require(_git("rev-parse", "--is-shallow-repository") != "true", "this is a shallow clone: fetch the full history")
     added = _git("log", "--diff-filter=A", "--format=%H", "--", name).split()
     _require(added, f"{name} is not committed: the page could not call it pre-committed")
     _require(not _git("status", "--porcelain", "--", name), f"{name} has uncommitted changes")
@@ -80,11 +83,12 @@ def frozen_commit(path=FROZEN):
     return added[-1]
 
 
-def preregistration():
-    text = PREREGISTRATION.read_text(encoding="utf-8")
+def preregistration(as_of):
+    """The pre-registration as in force at commit `as_of`: later amendments did not govern what was frozen there."""
+    name = PREREGISTRATION.relative_to(ROOT).as_posix()
+    text = _git("show", f"{as_of}:{name}")
     amendments = [int(n) for n in re.findall(r"^### \*{0,2}Amendment (\d+)", text, flags=re.M)]
-    commit = _git("log", "-1", "--format=%H", "--", PREREGISTRATION.relative_to(ROOT).as_posix())
-    return {"version": 1, "amendments": amendments, "commit": commit}
+    return {"version": 1, "amendments": amendments, "commit": _git("log", "-1", "--format=%H", as_of, "--", name)}
 
 
 def source_updated(file_name, folder=SOURCE_DIR):
@@ -195,16 +199,16 @@ def evaluation(frozen, summary):
     h5 = summary["h5"]
     hypotheses = []
     for ident, good, role in HYPOTHESES:
-        row = {"id": ident, "good": good, "role": role, "status": "not run", "skill": None, "ci95": None,
-               "n_test_months": None, "reading": None, "short_reading": None, "note": None}
+        row = {"id": ident, "good": good, "role": role, "status": "not run", "skill": None, "ci": None,
+               "ci_level": None, "n_test_months": None, "reading": None, "short_reading": None, "note": None}
         if ident == h5["hypothesis"]:
-            row.update(status=CONTROL_STATUS[h5["outcome"]], skill=h5["skill"], ci95=[h5["lo95"], h5["hi95"]],
-                       n_test_months=h5["n_test"], reading=h5["reading"])
+            row.update(status=CONTROL_STATUS[h5["outcome"]], skill=h5["skill"], ci=[h5["lo95"], h5["hi95"]],
+                       ci_level=h5["level"], n_test_months=h5["n_test"], reading=h5["reading"])
             # "narrowly" is a judgement about these numbers; tests/test_web_export.py holds it to them
             if h5["outcome"] == "includes_zero":
                 row["note"] = f"Narrowly: the upper end of the interval is {h5['hi95']:+.4f}."
                 # for the small panel; the full wording is `reading`
-                row["short_reading"] = "Weak evidence: it does not rule out a modest effect."
+                row["short_reading"] = "No gain detected (weak evidence). Not used in the forecast."
             else:
                 row["short_reading"] = h5["reading"]
         hypotheses.append(row)
@@ -264,7 +268,7 @@ def forecast_note(target_month, frozen_at):
         when += f"after {month} had ended but "
     return (f"The {month} forecast is a one-month pre-committed forecast: it was committed {when}before the official "
             f"monthly {month} figure was known to the project. It is not a blind test, because weekly {month} "
-            "prices were already in the raw data. One month is an anecdote.")
+            "prices were available at freeze time. One month is an anecdote.")
 
 
 def _with_labels(text):
@@ -297,7 +301,7 @@ def metadata(frozen, generated_at, price_source):
         "target_month": frozen["target_month"],
         "horizon_months": frozen["horizon_months"],
         "data_vintage": vintage,
-        "preregistration": preregistration(),
+        "preregistration": preregistration(frozen_commit()),
         "method": {"model_id": published, "model_label": LABELS[published],
                    "why_chosen": _with_labels(frozen["published_model"]["why"]),
                    "interval_level": frozen["interval"]["level"],

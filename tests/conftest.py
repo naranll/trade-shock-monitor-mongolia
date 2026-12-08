@@ -20,7 +20,7 @@ TOL = 0.005          # 0.5 %, the reconciliation tolerance of the brief
 
 # name -> (folder, file pattern that proves the set is there, how to get it)
 DATA_SETS = {
-    "raw": ("data/raw", "*", "the source files are not in Git; see README.md, 'How to reproduce'"),
+    "raw": ("data/raw", "*", "the source files are not in Git; see README.md, 'Rebuild the data'"),
     "clean": ("data/clean", "*.parquet", "run: py -I scripts/s3_build_clean.py"),
     "geo_copy": ("data/interim/geoboundaries", "*", "run: py -I scripts/s3_build_clean.py"),
     "session2_prices": ("data/interim/nso_prices", "*", "run: py -I scripts/s2_nso_price_panel.py"),

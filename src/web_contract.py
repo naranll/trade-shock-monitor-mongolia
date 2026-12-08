@@ -35,8 +35,10 @@ BACKTEST_KEYS = ("n_test_months", "coverage80", "mean_width_mnt", "mean_width_dl
 EVALUATION_KEYS = ("n_test_months", "best_baseline", "level", "coverage_floor", "methods", "hypotheses",
                    "not_published")
 METHOD_KEYS = ("model_id", "model_label", "published", "mse", "mae", "skill_vs_best_baseline", "ci95", "coverage80")
-HYPOTHESIS_KEYS = ("id", "good", "role", "status", "skill", "ci95", "n_test_months", "reading", "short_reading",
-                   "note")
+HYPOTHESIS_KEYS = ("id", "good", "role", "status", "skill", "ci", "ci_level", "n_test_months", "reading",
+                   "short_reading", "note")   # `ci` and `ci_level`: Amendment 5, item 33
+# registered two-sided interval levels: 96.7% for H1-H3 (a Bonferroni split over three), 95% for the controls
+REGISTERED_LEVEL = {"Confirmatory": 1 - 0.1 / 3, "Negative control": 0.95}
 NOT_RUN = "not run"
 CONFIRMATORY_STATUS = ("supported", "not detected by this design")      # Amendment 3, item 15
 
@@ -194,12 +196,15 @@ def _check_evaluation(evaluation, published):
         if missing:
             problems += missing
         elif h["status"] == NOT_RUN:
-            if any(h[k] is not None for k in ("skill", "ci95", "n_test_months", "reading", "short_reading", "note")):
+            if any(h[k] is not None for k in HYPOTHESIS_KEYS[4:]):
                 problems.append(f"{where}: a test that was not run has no result")
-        elif not h["status"] or None in (h["skill"], h["ci95"], h["n_test_months"], h["reading"], h["short_reading"]):
-            problems.append(f"{where}: a run test needs a status, skill, ci95, n_test_months and readings")
+        elif not h["status"] or None in (h["skill"], h["ci"], h["ci_level"], h["n_test_months"], h["reading"],
+                                         h["short_reading"]):
+            problems.append(f"{where}: a run test needs a status, skill, ci, ci_level, n_test_months and readings")
+        elif abs(h["ci_level"] - REGISTERED_LEVEL.get(h["role"], -1)) > 0.001:
+            problems.append(f"{where}: not the registered interval level of a {h['role']} test")
         elif h["role"] == "Negative control":
-            lo, hi = h["ci95"]
+            lo, hi = h["ci"]
             expected = "control rule not met" if hi < 0 else "control failed" if lo > 0 else "control passes"
             if h["status"] != expected:
                 problems.append(f"{where}: status must be '{expected}' for this interval")

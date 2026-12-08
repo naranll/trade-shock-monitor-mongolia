@@ -1,6 +1,7 @@
 """The website's reference files (events, map, unit codes) match their sources. The forecast file: test_web_export."""
 import csv
 import json
+import re
 
 import pandas as pd
 import pytest
@@ -91,3 +92,12 @@ def test_unit_codes_match_the_price_table():
     table = pd.read_parquet(ROOT / "data" / "clean" / "nso_prices_monthly.parquet", columns=["aimag", "geo_code"])
     expected = dict(table.drop_duplicates().itertuples(index=False, name=None))
     assert {u["name_mn"]: u["id"] for u in web_data.read_units()} == expected
+
+
+@pytest.mark.needs("raw")
+def test_the_boundary_licence_shown_is_the_one_in_its_metadata():
+    metadata = (web_data.BOUNDARIES.parent / "geoBoundaries-MNG-ADM1-metaData.txt").read_text(encoding="utf-8")
+    licence = re.search(r"^License: (.+?)\s*$", metadata, flags=re.M).group(1)
+    for name in ("README.md", "web/src/components/SourcesFooter.tsx"):
+        shown = " ".join((ROOT / name).read_text(encoding="utf-8").split())
+        assert licence in shown, name
