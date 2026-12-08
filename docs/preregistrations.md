@@ -76,9 +76,13 @@ Anything not listed above is exploratory and is labelled as such wherever it app
 
 Each entry: date, what changed, why, and confirmation that the affected analysis had not yet been run.
 
-**Amendment 1, 2026-12-08.** This version supersedes the short draft in commit 3829b78. Both were committed before any model was fitted. No rule in sections 0-5 has changed since this version was first committed.
+### **Amendment 1, 2026-12-08.**
 
-**Amendment 2, 2026-12-08.** Implementation choices and commitments that version 1 left open, one added failure rule, and two facts about the sample.
+This version supersedes the short draft in commit 3829b78. Both were committed before any model was fitted. No rule in sections 0-5 has changed since this version was first committed.
+
+### **Amendment 2, 2026-12-08.**
+
+Implementation choices and commitments that version 1 left open, one added failure rule, and two facts about the sample.
 
 _Why._ Version 1 does not say how the baselines, the ridge penalty, the cross-validation, the bootstrap or the 80% interval are computed. Fixing them after seeing a result would be a silent choice. It also does not say what happens if a control's interval lies wholly below zero.
 
@@ -114,3 +118,30 @@ _Added row in the failure table of section 3._
 For H1-H3, an interval wholly below zero counts as "not supported" under the existing row.
 
 _Code._ `models/validation.py` and `models/features.py` implement choices 4-9, 10 (the bootstrap statistic) and 11. The baselines of choices 1-3, and the best-baseline selection in choice 10, are not written yet; they will go in `models/regress/baselines.py` before the real run. Where the code and this file disagree, this file governs and the code is a bug.
+
+### Amendment 3 (2026-12-08): power simulation results and how to read them
+
+**Why.** Amendment 2, item 12, said that if the pass rule almost never passes at plausible effect sizes, any change to the rule or thresholds is made by a further amendment committed before the H5 run. The power simulation (slice 1, part 1) has run on synthetic data. It shows that the rules rarely pass at small effect sizes. This amendment records the figures, changes no pass or fail rule, and fixes in advance how weak results are to be reported.
+
+**Not yet run.** No model has been fitted to the real mutton series. H1 to H5, the baseline comparison, and checks 2.1 and 2.2 have not been computed. The simulation read no real price, FX or FAO value. The test suite, including data checks on the clean tables and `test_real_mutton_months_match_amendment_2`, was run several times during the simulation work, by the main session and by the auditor. These runs loaded the real tables. No forecasting model was fitted to them.
+
+**What the simulation showed.** Synthetic worlds, assumed values only, the registered walk-forward, ridge, bootstrap and pass rules unchanged. 1000 replications per effect-0 cell and 300 per other cell. Rates are shares of replications. Source: `models/out/power/pass_rates.csv`.
+
+| Quantity                                   | Nominal        | Simulated (three noise cases) |
+| ------------------------------------------ | -------------- | ----------------------------- |
+| Confirmatory rule fires, effect 0          | 1.67%          | 0.0% to 0.9%                  |
+| Control rule above zero, effect 0          | 2.5%           | 0.1% to 1.1%                  |
+| Control wholly below zero, effect 0        | 2.5%           | 3.7% to 12.6%                 |
+| Confirmatory rule fires, effect 5%         | not applicable | 7% to 23%                     |
+| Confirmatory rule fires, effect 10%        | not applicable | 25% to 50%                    |
+| Control interval includes zero, effect 10% | not applicable | 46% to 68%                    |
+
+Effect sizes are shares of M0's error variance, and every assumed value is listed in `docs/notes/power_sim_spec.md`.
+
+**Commitments, numbered from Amendment 2.**
+
+14. **No rule changes.** The pass and fail rules for H1 to H5, the lags, the interval levels, the penalty grid, the bootstrap settings and the failure table stay as registered.
+15. **Reading a failed H1, H2 or H3.** A result of "not supported" is reported as "not detected by this design". It is not reported as "no effect". The report states that, in the simulation, effects worth up to 5% of M0's error variance were detected in at most 23% of runs and effects worth 10% in at most 50%. The report gives the skill point estimate and its interval for every hypothesis, whatever the outcome.
+16. **Reading the control (H4 and H5).** The pass and fail rule stays as registered. When the control interval lies wholly below zero, the status stays "not met", and the report adds that this occurred in 3.7% to 12.6% of simulated runs with no effect and does not by itself indicate a problem. It does not trigger the leakage rule (Amendment 2, item 9). A control interval that includes zero is weak evidence: at a true 10% effect it still included zero in 46% to 68% of simulated runs, so it does not rule out an effect of that size.
+17. **Deviations from the plan, recorded.** The plan required at least 1000 replications in each effect-0 cell, which was kept. The power cells used 300 instead of the 1000 the spec first aimed for, because of runtime. The effect-size calibration used 4 x 100,000 months instead of one series, because a single 40,000-month series pinned the 1% fat-tail effect only to within about 30%. Each replication's seed is derived from the case and the replication number, so cells can be extended later without changing earlier rows.
+18. **Code freeze.** The simulation code is committed at [commit hash, to be filled in before this amendment is committed]. `models/validation.py` and `models/features.py` were not changed by the simulation work. The cell config in `models/out/power/config.json` records the sha256 of both files and of `models/power.py`. The three hashes cover the files exactly as saved on the author's machine. power.py has Windows line endings and validation.py and features.py have Unix ones, so a checkout with line-ending conversion can change the bytes of any of the three without changing the code. A mismatch of that kind is resolved by comparing after converting line endings, and is reported in the H5 output. The H5 run uses the same files. Its run script requires an approval flag and a clean Git tree, and the H5 report states the commit it ran at.

@@ -157,3 +157,17 @@ Known problems: the tests check form only (dates, links, labels), **not whether 
 
 ## Not produced
 - Proposals (not applied to any table): `src/lookups/aimag_polygon_proposed.csv` (22 polygons -> NSO names), `src/lookups/station_aimag_proposed.csv` (29 weather stations -> aimag), `src/lookups/good_groups_proposed.csv`.
+
+## Web JSON files (web/public/data/, tracked in Git)
+
+Built by `py -I scripts/build_web_data.py` (functions in `src/web_data.py`); tested by `tests/test_web_data.py`. The contract is `docs/slice1_plan.md` section 7 plus the proposed fields listed in `docs/notes/web_architecture.md`.
+
+| file | content | source |
+| --- | --- | --- |
+| mutton_forecast.sample.v1.json | **invented** prices (MNT per kg), forecasts and scores: 22 units and their median, 2010-12 to 2026-10, seed 20261208 | none; no data table is read |
+| events.v1.json | one record per logged event | `data/reference/events_log.csv` (names, dates, precision, confidence, links) and `src/lookups/event_public_text_proposed.csv` (public wording) |
+| mn_adm1.v1.json | 22 polygons keyed by NSO `geo_code`, with a label point | geoBoundaries ADM1 simplified file; ODbL, attribution shown on the map |
+
+Rows dropped or changed:
+- events: no event dropped. `products_affected` and `notes_what_to_verify` are **not** published (working notes with unchecked figures); the proposed lookup replaces them. A blank end becomes `null`.
+- map: coordinates rounded to 3 decimals and repeated points removed; features reordered largest first; `shapeName` kept as the English name (so "Hovsgel", "Govisumber"). Name matching uses `aimag_polygon_proposed.csv`, still unapproved.

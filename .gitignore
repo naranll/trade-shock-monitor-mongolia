@@ -34,3 +34,5 @@ data/interim/*
 !data/interim/gaali_coverage_matrix.*
 
 scratch/
+# explicit, although node_modules/ above already covers it
+/web/node_modules/

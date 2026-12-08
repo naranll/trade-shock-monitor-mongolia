@@ -1,0 +1,198 @@
+{
+ "generated_at": "2026-12-08T09:08:15+00:00",
+ "command": "py -I scripts/run_power_sim.py --reps 300 --reps-null 1000 --workers 8",
+ "git": {
+  "commit": "2dfb7dd1b2902df2d90de549f7b363ba9d84ba0e",
+  "dirty_files": [
+   "M .gitignore",
+   " M docs/data_dictionary.md",
+   " M tests/test_validation.py",
+   "?? docs/cards/web_data_flow.md",
+   "?? docs/design/screenshots/",
+   "?? docs/notes/power_sim_spec.md",
+   "?? docs/notes/web_architecture.md",
+   "?? docs/notes/web_design_brief.md",
+   "?? docs/notes/web_review.md",
+   "?? models/out/",
+   "?? models/power.py",
+   "?? scripts/build_web_data.py",
+   "?? scripts/run_power_sim.py",
+   "?? src/lookups/aimag_geo_code.csv",
+   "?? src/lookups/event_public_text_proposed.csv",
+   "?? src/web_contract.py",
+   "?? src/web_data.py",
+   "?? tests/test_power.py",
+   "?? tests/test_web_data.py",
+   "?? web/"
+  ]
+ },
+ "runtime_seconds": 1253.5,
+ "workers": 8,
+ "reps": 300,
+ "reps_null": 1000,
+ "cases": [
+  "normal",
+  "zero_changes",
+  "fat_tails_break"
+ ],
+ "effects": [
+  0.0,
+  0.01,
+  0.02,
+  0.05,
+  0.1
+ ],
+ "data_seed": 314159,
+ "replication_seed": "SeedSequence([data_seed, 1, case_index, rep])",
+ "calibration_seed": "SeedSequence([data_seed, 2, case_index, segment])",
+ "calibration": {
+  "n_long": 100000,
+  "n_segments": 4,
+  "scales": {
+   "normal|0.00": 0.0,
+   "normal|0.01": 0.03366326949650572,
+   "normal|0.02": 0.04780060247680194,
+   "normal|0.05": 0.07704598982164317,
+   "normal|0.10": 0.11300600836632305,
+   "zero_changes|0.00": 0.0,
+   "zero_changes|0.01": 0.05270906555266042,
+   "zero_changes|0.02": 0.07670833944037841,
+   "zero_changes|0.05": 0.1317911127911449,
+   "zero_changes|0.10": 0.2207020842819199,
+   "fat_tails_break|0.00": 0.0,
+   "fat_tails_break|0.01": 0.05359436375313281,
+   "fat_tails_break|0.02": 0.07575362846081146,
+   "fat_tails_break|0.05": 0.1216182293335653,
+   "fat_tails_break|0.10": 0.17807938815704552
+  }
+ },
+ "registered": {
+  "initial_window": 60,
+  "boot_block": 6,
+  "boot_n": 5000,
+  "bootstrap_seed": 20261208,
+  "control_level": 0.95,
+  "confirmatory_level": 0.9666666666666667,
+  "ridge_grid": [
+   0.001,
+   0.0031622776601683794,
+   0.01,
+   0.03162277660168379,
+   0.1,
+   0.31622776601683794,
+   1.0,
+   3.1622776601683795,
+   10.0,
+   31.622776601683793,
+   100.0,
+   316.22776601683796,
+   1000.0
+  ]
+ },
+ "settings": {
+  "data_seed": 314159,
+  "assumed": {
+   "phi": 0.3,
+   "season_amp": 0.01,
+   "sigma": 0.02,
+   "fx_rho": 0.3,
+   "fx_sd": 0.02,
+   "fx_beta": 0.15,
+   "fao_rho": 0.3,
+   "fao_sd": 0.03,
+   "p_no_change": 0.5,
+   "t_df": 3,
+   "break_month": "2021-06",
+   "break_factor": 2.0
+  },
+  "burn_in": 36,
+  "calendar": [
+   "2010-01",
+   11,
+   "2026-10"
+  ],
+  "long_blocks": [
+   64,
+   65
+  ],
+  "lags": [
+   2,
+   3,
+   6
+  ],
+  "m1_columns": [
+   "month_01",
+   "month_02",
+   "month_03",
+   "month_04",
+   "month_05",
+   "month_06",
+   "month_07",
+   "month_08",
+   "month_09",
+   "month_10",
+   "month_11",
+   "month_12",
+   "price_lag1",
+   "fx_lag2",
+   "fx_lag3",
+   "fx_lag6",
+   "fao_lag2",
+   "fao_lag3",
+   "fao_lag6"
+  ],
+  "initial_window": 60,
+  "cv_blocks": 3,
+  "cv_block_len": 12,
+  "ridge_grid": [
+   0.001,
+   0.0031622776601683794,
+   0.01,
+   0.03162277660168379,
+   0.1,
+   0.31622776601683794,
+   1.0,
+   3.1622776601683795,
+   10.0,
+   31.622776601683793,
+   100.0,
+   316.22776601683796,
+   1000.0
+  ],
+  "interval_quantiles": [
+   0.1,
+   0.9
+  ],
+  "bootstrap_seed": 20261208,
+  "boot_block": 6,
+  "boot_n": 5000,
+  "control_level": 0.95,
+  "confirmatory_level": 0.9666666666666667,
+  "code_sha256": {
+   "models/power.py": "fd705bd8d16b30c21dca019f0e6480b614bb0e1f5dd5dc685e907bf8e5a57e8b",
+   "models/validation.py": "1dea0790236144e130986be7c852becb413779d573217479ea58d5b69ccc5de5",
+   "models/features.py": "922bb88fabfaeb6d0be1314f03e83028f05e66afa2d77d8c806dc2d1189924e8"
+  }
+ },
+ "nominal_rates_effect0": {
+  "confirmatory_pass": 0.016666666666666663,
+  "control_above": 0.025000000000000022,
+  "control_includes": 0.95,
+  "control_below": 0.025000000000000022
+ },
+ "assumed": {
+  "phi": 0.3,
+  "season_amp": 0.01,
+  "sigma": 0.02,
+  "fx_rho": 0.3,
+  "fx_sd": 0.02,
+  "fx_beta": 0.15,
+  "fao_rho": 0.3,
+  "fao_sd": 0.03,
+  "p_no_change": 0.5,
+  "t_df": 3,
+  "break_month": "2021-06",
+  "break_factor": 2.0
+ },
+ "checkpoint_dir": "D:\\Documents\\2_UniES\\3_DM\\trade-shock-monitor-mongolia\\scratch\\power_sim"
+}

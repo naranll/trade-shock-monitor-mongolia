@@ -199,3 +199,38 @@ def test_control_outcome(lo, hi, expected):
 def test_coverage_and_width_by_hand():
     out = V.interval_coverage(actual=[0, 5, 2], lo=[-1, 0, 2], hi=[1, 4, 3])
     assert out["coverage"] == pytest.approx(2 / 3) and out["mean_width"] == pytest.approx(7 / 3)
+
+
+# ---------------------------------------------------------------- added after the power-simulation audit (2026-12-08)
+
+def test_the_window_expands_from_the_first_row():
+    origins = list(V.walk_forward_origins(189))
+    assert all(train[0] == 0 and len(train) == target for train, target in origins)
+    assert len(origins[-1][0]) == 188
+
+
+def test_the_defaults_the_simulation_relies_on_are_the_registered_ones():
+    """power.py calls these with their defaults, so a changed default must fail here."""
+    assert V.SEED == 20261208
+    assert V.ridge_forecaster.__defaults__[0] is V.RIDGE_GRID
+    assert V.select_lambda.__defaults__[0] is V.RIDGE_GRID
+    assert V.moving_block_indices.__defaults__ == (6, 5000, 20261208)
+    assert V.block_bootstrap_skill.__defaults__ == (6, 5000, 20261208)
+    assert V.walk_forward.__defaults__ == (60,) and V.inner_folds.__defaults__ == (3, 12)
+
+
+def test_bootstrap_bounds_use_linear_interpolation_by_hand():
+    """Amendment 2, item 11: percentiles interpolate linearly between order statistics."""
+    rng = np.random.default_rng(2)
+    e_ref, e_model = rng.normal(size=20), rng.normal(size=20)
+    out = V.block_bootstrap_skill(e_model, e_ref, 0.95, block=6, n_boot=7, seed=11)
+    idx = V.moving_block_indices(20, 6, 7, 11)
+    boot = np.sort(1 - (e_model[idx] ** 2).mean(axis=1) / (e_ref[idx] ** 2).mean(axis=1))
+    pos = 0.025 * 6                                               # (n_boot - 1) * q
+    expected_lo = boot[0] + (pos - 0) * (boot[1] - boot[0])
+    assert out["lo"] == pytest.approx(expected_lo, abs=1e-15)
+    assert out["lo"] != pytest.approx(boot[0], abs=1e-6)           # 'lower' or 'nearest' would give boot[0]
+
+
+def test_the_confirmatory_rule_is_strict_at_zero():
+    assert not V.confirmatory_pass(0.0) and V.confirmatory_pass(1e-12)

@@ -1,0 +1,646 @@
+/* Layout and look. Colours, spacing and type come from tokens.ts as CSS variables: no hex here. */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-text-primary);
+  font-family: var(--type-family);
+  font-size: var(--type-body);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+
+ul {
+  list-style: none;
+}
+
+h1 {
+  font-size: var(--type-value);
+  font-weight: 600;
+}
+
+h2 {
+  font-size: var(--type-body);
+  font-weight: 600;
+}
+
+h3 {
+  font-size: var(--type-body);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.status {
+  padding: var(--space-xl);
+}
+
+/* ---------------------------------------------------------------- frame and grid */
+
+.frame {
+  height: 100%;
+  /* the layout is drawn for 900 px; on a shorter screen the page scrolls instead of clipping panels */
+  min-height: 900px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+  padding: var(--space-m);
+  border: 1px solid var(--color-border);
+}
+
+.dashboard {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: var(--space-m);
+  grid-template-columns: clamp(252px, 19%, 300px) minmax(0, 1fr) clamp(330px, 26%, 420px);
+  grid-template-rows: minmax(0, 1fr) 236px;
+  grid-template-areas:
+    'left map right'
+    'bottom bottom bottom';
+}
+
+.panel {
+  background: var(--color-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-m);
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+}
+
+.area-left {
+  grid-area: left;
+  gap: var(--space-xs);
+}
+
+.area-map {
+  grid-area: map;
+}
+
+.area-right {
+  grid-area: right;
+  position: relative;
+  overflow-y: auto;
+  gap: var(--space-xs);
+}
+
+.area-bottom {
+  grid-area: bottom;
+  position: relative;
+  gap: var(--space-xs);
+}
+
+.chart {
+  width: 100%;
+  min-width: 0;
+}
+
+.footnote {
+  font-size: var(--type-small);
+  color: var(--color-text-muted);
+}
+
+/* ---------------------------------------------------------------- title bar */
+
+.title-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-s) var(--space-l);
+  min-height: 48px;
+  padding: var(--space-xs) var(--space-m);
+  background: var(--color-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.as-of {
+  color: var(--color-text-secondary);
+}
+
+.as-of strong {
+  color: var(--color-text-primary);
+}
+
+.sample-tag {
+  border: 1px dashed var(--color-text-primary);
+  border-radius: var(--radius);
+  padding: var(--space-xs) var(--space-s);
+  font-weight: 700;
+  font-size: var(--type-small);
+  letter-spacing: 0.04em;
+}
+
+.view-switch {
+  margin-left: auto;
+  display: flex;
+}
+
+.view-switch button {
+  font: inherit;
+  background: transparent;
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-strong);
+  padding: var(--space-xs) var(--space-m);
+  min-height: 28px;
+}
+
+.view-switch button[aria-current='page'] {
+  background: var(--color-raised);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--color-text-primary);
+}
+
+.view-switch button:disabled {
+  color: var(--color-text-muted);
+  border-style: dashed;
+}
+
+/* ---------------------------------------------------------------- left panel */
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-xs) var(--space-m);
+  padding-bottom: var(--space-xs);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.stats dt {
+  font-size: var(--type-small);
+  color: var(--color-text-secondary);
+}
+
+.stats dd {
+  font-size: var(--type-value);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.arrow {
+  font-size: 0.7em;
+}
+
+.arrow-rise {
+  color: var(--color-text-primary);
+}
+
+.arrow-fall {
+  color: var(--color-risk);
+}
+
+.arrow-unchanged {
+  color: var(--color-text-muted);
+  font-size: 1em;
+}
+
+.key {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--space-xs);
+  transform: rotate(45deg);
+}
+
+.key-forecast {
+  background: var(--color-forecast);
+}
+
+.rank-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.rank {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-small);
+}
+
+.rank th,
+.rank td {
+  padding: 0 var(--space-xs);
+  line-height: 14px;
+  font-weight: 400;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.rank .rank-number {
+  width: 2.2em;
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
+.rank .rank-change {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- map */
+
+.map-chart {
+  flex: 1;
+  min-height: 240px;
+}
+
+.map-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-l);
+  font-size: var(--type-small);
+  color: var(--color-text-secondary);
+}
+
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  margin-right: var(--space-xs);
+  border: 1px solid var(--color-text-muted);
+}
+
+.swatch-unchanged {
+  background: var(--color-map-unchanged);
+}
+
+/* ---------------------------------------------------------------- forecast */
+
+.subtitle {
+  font-size: var(--type-small);
+  color: var(--color-text-secondary);
+}
+
+.headline {
+  color: var(--color-text-secondary);
+}
+
+.headline strong {
+  font-size: var(--type-headline);
+  color: var(--color-text-primary);
+  margin-right: var(--space-xs);
+}
+
+.headline .range {
+  display: block;
+  font-size: var(--type-small);
+}
+
+.forecast-chart {
+  flex: 1 0 150px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-m);
+  font-size: var(--type-small);
+  color: var(--color-text-secondary);
+}
+
+.line-key,
+.band-key,
+.dot-key {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: var(--space-xs);
+}
+
+.line-key {
+  width: 18px;
+  border-top: 2px solid;
+}
+
+.line-actual {
+  border-color: var(--color-actual);
+}
+
+.line-forecast {
+  border-color: var(--color-forecast);
+  border-top-style: dashed;
+}
+
+.band-key {
+  width: 14px;
+  height: 10px;
+  background: color-mix(in srgb, var(--color-forecast) 28%, transparent);
+}
+
+.dot-key {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--color-actual);
+  border-radius: 50%;
+}
+
+.evaluation {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px var(--space-m);
+  font-size: var(--type-small);
+}
+
+.evaluation dt {
+  color: var(--color-text-secondary);
+}
+
+.evaluation dd {
+  text-align: right;
+  font-weight: 600;
+}
+
+.evaluation .note {
+  grid-column: 1 / -1;
+  font-weight: 400;
+}
+
+.how {
+  font-size: var(--type-small);
+}
+
+.how summary {
+  cursor: pointer;
+  min-height: 24px;
+  text-decoration: underline;
+}
+
+.how-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  color: var(--color-text-secondary);
+}
+
+/* ---------------------------------------------------------------- timeline */
+
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs) var(--space-l);
+}
+
+.panel-head .footnote {
+  margin-left: auto;
+}
+
+.marker-key {
+  font-size: var(--type-small);
+  color: var(--color-text-secondary);
+}
+
+.marker-key .marker {
+  position: static;
+  display: inline-block;
+  transform: none;
+  margin: 0 var(--space-xs) 0 var(--space-s);
+}
+
+.marker {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--color-risk);
+  transform: translate(-50%, -50%);
+}
+
+.marker.solid {
+  background: var(--color-risk);
+}
+
+.marker.hollow {
+  background: var(--color-panel);
+}
+
+.marker.end {
+  width: 8px;
+  height: 8px;
+}
+
+.lane {
+  position: relative;
+  height: 22px;
+}
+
+/* 10 px tall so it is easy to hover; the visible line is the 2 px border inside it */
+.span-line {
+  position: absolute;
+  top: 50%;
+  height: 10px;
+  margin-top: -5px;
+}
+
+.span-line::before {
+  content: '';
+  position: absolute;
+  inset: 4px 0 auto 0;
+  border-top: 2px solid var(--color-risk);
+}
+
+.span-line.approximate::before {
+  border-top-style: dashed;
+}
+
+.dash-key {
+  display: inline-block;
+  vertical-align: middle;
+  width: 18px;
+  margin: 0 var(--space-xs) 0 var(--space-s);
+  border-top: 2px dashed var(--color-risk);
+}
+
+.event-name {
+  position: absolute;
+  top: 0;
+  height: 22px;
+  max-width: 55%;
+  padding: 0 var(--space-s);
+  margin-left: var(--space-xs);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: inherit;
+  font-size: var(--type-small);
+  color: var(--color-text-primary);
+  /* a panel-coloured backing keeps the text legible where it lies over its own span line */
+  background: var(--color-panel);
+  border: 0;
+  cursor: help;
+}
+
+.lane:not(.flip) .event-name {
+  margin-left: var(--space-s);
+}
+
+.lane.flip .event-name {
+  margin-left: 0;
+  margin-right: var(--space-s);
+}
+
+.event-card {
+  display: none;
+  position: absolute;
+  bottom: 100%;
+  /* centred on the event's start, kept inside the panel, touching its own lane */
+  left: clamp(0px, calc(var(--at) - 280px), max(0px, 100% - 560px));
+  z-index: 10;
+  width: min(560px, 100%);
+  max-height: 340px;
+  overflow-y: auto;
+  padding: var(--space-m);
+  background: var(--color-raised);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  font-size: var(--type-small);
+  overflow-wrap: anywhere;
+}
+
+.event-card p {
+  margin-top: var(--space-xs);
+  color: var(--color-text-secondary);
+}
+
+.lane:has(.span-line:hover, .marker:hover, .event-name:hover, .event-name:focus) .event-card,
+.event-card:hover {
+  display: block;
+}
+
+.timeline-chart {
+  flex: 1;
+  min-height: 80px;
+}
+
+/* ---------------------------------------------------------------- narrower screens
+   The map names every unit only if it is wide enough, so the side panels give way before the map does. */
+
+@media (max-width: 1359px) {
+  .dashboard {
+    grid-template-columns: 232px minmax(0, 1fr) 300px;
+  }
+}
+
+/* too narrow for three columns: map across the top, the two side panels under it */
+@media (max-width: 1259px) {
+  .frame {
+    height: auto;
+    min-height: 0;
+  }
+
+  .dashboard {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas:
+      'map map'
+      'left right'
+      'bottom bottom';
+  }
+
+  .map-chart {
+    min-height: 480px;
+  }
+
+  .area-right {
+    overflow-y: visible;
+  }
+
+  .forecast-chart {
+    flex-basis: 240px;
+  }
+
+  .timeline-chart {
+    flex: none;
+    height: 180px;
+  }
+
+  .rank-scroll {
+    overflow-y: visible;
+  }
+}
+
+/* one column, map first */
+@media (max-width: 759px) {
+  .dashboard {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .map-chart {
+    min-height: 240px;
+  }
+
+  .area-map {
+    min-height: 360px;
+  }
+
+  .view-switch {
+    margin-left: 0;
+  }
+}
+
+/* on a phone the event names no longer fit beside their markers: put each above its own line */
+@media (max-width: 699px) {
+  .lane {
+    height: auto;
+    padding-bottom: 20px;
+  }
+
+  /* the line and markers sit under the name, however many lines the name takes */
+  .lane .marker,
+  .lane .span-line {
+    top: calc(100% - 10px);
+  }
+
+  .lane .event-name {
+    position: static;
+    display: block;
+    max-width: 100%;
+    white-space: normal;
+    text-align: left;
+    height: auto;
+    min-height: 24px;
+    padding: 0;
+    margin: 0;
+  }
+
+  .lane .event-card {
+    left: 0;
+    right: 0;
+    width: auto;
+  }
+
+  .panel-head .footnote {
+    margin-left: 0;
+  }
+}
