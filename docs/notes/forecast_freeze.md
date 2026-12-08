@@ -84,10 +84,10 @@ The change is measured from the October price stored in the frozen file, so a re
 - **Width from 36 months.** The interval's width comes from the last 36 months' errors only. If November is calmer or more volatile than those three years, the width is off in that direction.
 - **Shocks outside the model.** If November moves because of something the model cannot see (a policy change, a border closure), the error says nothing about the method.
 
-## Disclosure: weekly NSO data contact (added 2026-12-08, after the freeze)
+## Disclosure: weekly price data in hand at freeze time (added 2026-12-08)
 
-- An NSO weekly price file dated 2026-12-08 (an Excel workbook saved with a .csv name) was in the assistant's session before the freeze was run. It covers 2026-11-02 to 2026-12-07 and includes mutton, flour, sugar and milk.
-- The assistant displayed weekly mutton prices for the week of 2026-12-07 for some aimags. The forecast code was already fixed, so the frozen forecast could not have changed.
-- The weekly file is not in the data vintage used by H5 or the freeze.
-- The monthly target series comes from: [fill in: NSO monthly release, or built from the weekly table].
-- Because weekly November prices were public at freeze time, this forecast is described as: [fill in: "committed before the monthly figure was published" or "retrospective"].
+- Weekly November 2026 mutton prices were already in the project's raw data before the freeze: data/raw/data-mn weekly mutton file (last rows 2026-11-30) and the NSO weekly aimag price file in data/raw/statics-center (timestamp 2026-12-03, sha256 59213F8E7C66D4B49578553E647E4B18D291C8A71D1E655589A778FA25DBED46; latest week not checked).
+- A later NSO weekly file dated 2026-12-08 (an Excel workbook saved with a .csv name, covers 2026-11-02 to 2026-12-07, sha256 not recorded) was kept outside the repo. Weekly mutton prices for the week of 2026-12-07 were displayed to the assistant for some aimags before the freeze was run.
+- No model input used weekly data. M0 used monthly prices to 2026-10 and FX through 2026-09; the code was fixed before the freeze.
+- The monthly target comes from the NSO monthly price workbooks (nso_prices_monthly.parquet, ends 2026-10). Whether the official monthly November figure is published yet: not checked.
+- Description: pre-committed one-month forecast, committed before the official monthly figure was known to the project. It is not a blind test, because weekly November prices were available at freeze time.
