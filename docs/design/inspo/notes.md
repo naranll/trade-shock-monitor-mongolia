@@ -58,7 +58,7 @@ I want different colours for different kinds of things (image 01), without clutt
 - Blue: actual or history
 - Amber `#f2b84b`: forecast or prediction
 - Teal: supply side, partners, exports and imports
-- Coral: risk, disruption events, negative change
+- Coral: stress: a price rise or a disruption event
 
 Do not use glow gradients on every element. Use a soft glow only on the selected item. Always pair a colour with a sign, arrow or label so it is readable without colour.
 
