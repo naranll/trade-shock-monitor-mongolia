@@ -128,7 +128,9 @@ export function TimelinePanel({ meta, national, events, textStatus, card }: Prop
           <span className="dash-key" aria-hidden="true" /> Dashed: date not known to the day
         </p>
         <p className="footnote">
-          {sample ? 'Events are real entries of the events log. The price line is SAMPLE DATA. ' : ''}
+          {sample
+            ? 'Events are real entries of the events log. The price line is SAMPLE DATA. '
+            : 'Price: NSO monthly averages, median of the units. '}
           Timing is context, not cause.{proposed ? ' Event notes are proposed text.' : ''}{' '}
           <CardLink card={card} about="timeline" />
         </p>

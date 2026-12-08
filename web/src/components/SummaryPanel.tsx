@@ -1,5 +1,6 @@
 /** Left panel: figures of the shown series, then all units ranked. When the right panel expands, an icon rail. */
 import { Change } from './Change';
+import { percentChange, share } from '../data/format';
 import type { Metadata, Series } from '../data/types';
 
 interface Props {
@@ -62,10 +63,20 @@ export function SummaryPanel({ meta, shown, units, onSelect, onCollapse }: Props
           <div>
             <dt>
               <span className="key key-forecast" aria-hidden="true" />
-              Forecast change, {meta.target_month}
+              Forecast, {meta.target_month}
             </dt>
             <dd>
-              <Change value={shown.summary.forecast_change_pct} />
+              {shown.summary.forecast_change_pct === null ? (
+                <span className="no-value">national only</span>
+              ) : (
+                <Change value={shown.summary.forecast_change_pct} />
+              )}
+              {shown.summary.forecast_change_range_pct && (
+                <span className="stat-range">
+                  {share(meta.method.interval_level)}: {percentChange(shown.summary.forecast_change_range_pct[0])} to{' '}
+                  {percentChange(shown.summary.forecast_change_range_pct[1])}
+                </span>
+              )}
             </dd>
           </div>
           <div>

@@ -280,7 +280,7 @@ export function AimagMap({ map, units, month, priceUnit, goodName, selectedId, o
         <li>Stronger fill = larger change</li>
       </ul>
       <p className="footnote">
-        <CardLink card={map.card} about="map" /> · {map.attribution}
+        <CardLink card={map.card} about="map" /> · Prices: National Statistics Office of Mongolia · {map.attribution}
       </p>
     </section>
   );

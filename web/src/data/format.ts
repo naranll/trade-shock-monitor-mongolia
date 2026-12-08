@@ -36,10 +36,5 @@ export function eventDate(date: string, precision: 'day' | 'month' | 'year'): st
   return date.slice(0, { day: 10, month: 7, year: 4 }[precision]);
 }
 
-export const METHOD_NAMES: Record<string, string> = {
-  seasonal_naive: 'Seasonal naive',
-  last_value: 'Last value',
-  ar1: 'AR(1)',
-  M0: 'M0 (regression)',
-};
-export const methodName = (id: string): string => METHOD_NAMES[id] ?? id;
+/** The first part of a Git commit hash, as Git prints it. */
+export const shortCommit = (hash: string): string => hash.slice(0, 7);

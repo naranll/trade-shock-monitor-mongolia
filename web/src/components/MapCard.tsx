@@ -41,7 +41,7 @@ export function MapCard({ unit, nUnits, tied, priceUnit, side, edge, onReset }: 
         <dt>Rank, 1 = top rise</dt>
         <dd>
           {summary.change_rank} of {nUnits}
-          {tied > 0 && <span className="tie">, tied with {tied} more</span>}
+          {tied > 0 && <span className="tie">tied with {tied} more</span>}
         </dd>
         <dt>Unchanged, of {quality.n_changes} months</dt>
         <dd>{share(quality.zero_change_share_36m)}</dd>

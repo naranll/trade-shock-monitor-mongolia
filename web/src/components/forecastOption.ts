@@ -1,6 +1,8 @@
 /**
- * The price chart of the right panel: history on the left, a close-up of the forecast on the right, one price scale.
+ * The price chart of the right panel: history on the left, a close-up of the forecast on the right. The close-up has
+ * its own, labelled price scale: on the history's scale a one-month range is too thin to see.
  * With `predictions` the history part also shows the backtest. Lines and bands are labelled on the chart.
+ * A series without a forecast has the history part only.
  */
 import { color, type as font } from '../theme/tokens';
 import { CLOSEUP_BOTH_MONTHS, CLOSEUP_MONTHS, NARROW_CHART } from '../theme/layout';
@@ -23,14 +25,16 @@ export function forecastOption({ series, months, predictions, closeupShare, unit
     const history = series.history.slice(-months);
     const labels = history.map((h) => h.month);
     const forecast = series.forecast;
-    const near = history.slice(-CLOSEUP_MONTHS);
-    const nearMonths = [...near.map((h) => h.month), forecast.month];
+    const near = forecast ? history.slice(-CLOSEUP_MONTHS) : [];
+    const nearMonths = forecast ? [...near.map((h) => h.month), forecast.month] : [];
     const last = history[history.length - 1].price_mnt;
     // from the last actual price to the forecast month; empty before that
     const fromLast = (end: number) =>
       nearMonths.map((_, i) => (i === near.length - 1 ? last : i === near.length ? end : null));
-    const low = fromLast(forecast.lo80);
-    const bandHeight = fromLast(forecast.hi80).map((high, i) => (high === null ? null : high - (low[i] as number)));
+    const low = forecast ? fromLast(forecast.lo80) : [];
+    const bandHeight = forecast
+      ? fromLast(forecast.hi80).map((high, i) => (high === null ? null : high - (low[i] as number)))
+      : [];
     // the month before the first one shown is needed to know whether the first one repeats it
     const offset = series.history.length - history.length;
     const unchanged = history.map((h, i) =>
@@ -39,19 +43,22 @@ export function forecastOption({ series, months, predictions, closeupShare, unit
     const byMonth = new Map((predictions ?? []).map((p) => [p.month, p]));
     const backtest = labels.map((m) => byMonth.get(m) ?? null);
 
-    // both parts use one price scale, so heights can be compared across them
+    // about four round steps, so the first and last tick labels never crowd their neighbours
+    const scale = (low: number, high: number) => {
+      const step = [250, 500, 1000, 2000, 2500, 5000].find((s) => (high - low) / s <= 4) ?? 10000;
+      return { min: Math.floor(low / step) * step, max: Math.ceil(high / step) * step, interval: step };
+    };
     const values = [
       ...history.map((h) => h.price_mnt),
-      forecast.lo80,
-      forecast.hi80,
       ...backtest.flatMap((p) => (p ? [p.lo80, p.hi80] : [])),
     ];
-    // about four round steps, so the first and last tick labels never crowd their neighbours
-    const span = Math.max(...values) - Math.min(...values);
-    const step = [250, 500, 1000, 2000, 2500, 5000].find((s) => span / s <= 4) ?? 10000;
-    const yMin = Math.floor(Math.min(...values) / step) * step;
     // headroom for the labels above the lines
-    const yMax = Math.ceil((Math.max(...values) * 1.08) / step) * step;
+    const historyScale = scale(Math.min(...values), Math.max(...values) * 1.08);
+    const nearValues = forecast ? [...near.map((h) => h.price_mnt), forecast.lo80, forecast.hi80] : [0];
+    const nearLow = Math.min(...nearValues);
+    const nearHigh = Math.max(...nearValues);
+    // the two-line name of the forecast sits above its range, so the close-up needs much headroom
+    const closeupScale = scale(nearLow, nearHigh + (nearHigh - nearLow) * 0.9);
 
     /** index of the highest or lowest value between two shares of the window: a free spot for a label */
     const extreme = (series_: (number | null)[], from: number, to: number, sign: 1 | -1) => {
@@ -82,7 +89,7 @@ export function forecastOption({ series, months, predictions, closeupShare, unit
     });
 
     const axisText = { color: color.textSecondary, fontFamily: font.family, fontSize: font.small };
-    const closeupWidth = Math.round(width * closeupShare);
+    const closeupWidth = forecast ? Math.round(width * closeupShare) : 0;
     // the last month is always labelled; in a narrow close-up the first would push it off, so it goes
     const monthAxis = (gridIndex: number, data: string[], first = true) => ({
       type: 'category',
@@ -103,13 +110,13 @@ export function forecastOption({ series, months, predictions, closeupShare, unit
     const priceAxis = (gridIndex: number, name: string) => ({
       type: 'value',
       gridIndex,
-      min: yMin,
-      max: yMax,
-      interval: step,
+      ...(gridIndex === 0 ? historyScale : closeupScale),
+      position: gridIndex === 0 ? 'left' : 'right',
       name,
-      nameTextStyle: { ...axisText, align: 'left' },
+      // each name reads inwards, towards its own plot
+      nameTextStyle: { ...axisText, align: gridIndex === 0 ? 'left' : 'right' },
       nameGap: 10,
-      axisLabel: { ...axisText, show: gridIndex === 0, formatter: (v: number) => price(v) },
+      axisLabel: { ...axisText, formatter: (v: number) => price(v) },
       splitLine: { lineStyle: { color: color.border } },
     });
     const closeup = { type: 'line', xAxisIndex: 1, yAxisIndex: 1 };
@@ -155,19 +162,69 @@ export function forecastOption({ series, months, predictions, closeupShare, unit
       names.push(lineName(lows, at, text, color.forecast, true));
     }
 
+    const forecastSeries = forecast
+      ? [
+          { ...closeup, data: low, stack: 'band', symbol: 'none', silent: true, lineStyle: bandEdge },
+          {
+            ...closeup,
+            data: bandHeight,
+            stack: 'band',
+            symbol: 'none',
+            silent: true,
+            lineStyle: bandEdge,
+            areaStyle: { color: color.forecast, opacity: 0.3 },
+          },
+          {
+            ...closeup,
+            data: [...near.map((h) => h.price_mnt), null],
+            symbol: 'none',
+            lineStyle: { color: color.actual, width: 2 },
+          },
+          {
+            ...closeup,
+            showAllSymbol: true,
+            z: 5,
+            data: fromLast(forecast.price_mnt),
+            symbol: 'diamond',
+            symbolSize: (_: unknown, p: { dataIndex: number }) => (p.dataIndex === near.length ? 12 : 0),
+            itemStyle: { color: color.forecast },
+            lineStyle: { color: color.forecast, width: 2, type: 'dashed' },
+          },
+          {
+            // the name of the dashed line and its band, just above the top of the band
+            type: 'scatter',
+            xAxisIndex: 1,
+            yAxisIndex: 1,
+            silent: true,
+            symbolSize: 0,
+            data: nearMonths.map((_, i) => (i === near.length ? forecast.hi80 : null)),
+            label: {
+              show: true,
+              position: 'top',
+              align: 'right',
+              offset: [6, 0],
+              // a narrow close-up has no room for the longer words
+              formatter: `Forecast ◆\n${closeupWidth < CLOSEUP_BOTH_MONTHS ? '' : 'shaded '}${level} range`,
+              lineHeight: 15,
+              ...textStyle,
+            },
+          },
+        ]
+      : [];
+
+    const historyGrid = { left: 48, right: forecast ? closeupWidth + 10 : 8, top: 28, bottom: 22 };
+    const closeupGrid = {
+      left: width - closeupWidth,
+      right: 44,
+      top: 28,
+      bottom: 22,
+      show: true,
+      backgroundColor: color.raised,
+      borderWidth: 0,
+    };
+
     return {
-      grid: [
-        { left: 48, right: closeupWidth + 10, top: 28, bottom: 22 },
-        {
-          left: width - closeupWidth,
-          right: 8,
-          top: 28,
-          bottom: 22,
-          show: true,
-          backgroundColor: color.raised,
-          borderWidth: 0,
-        },
-      ],
+      grid: forecast ? [historyGrid, closeupGrid] : [historyGrid],
       tooltip: {
         trigger: 'axis',
         backgroundColor: color.raised,
@@ -190,15 +247,17 @@ export function forecastOption({ series, months, predictions, closeupShare, unit
               add('div', `${level} range ${price(p.lo80)} to ${price(p.hi80)}`);
             }
             if (unchanged[i] !== null) add('div', '= unchanged from the month before; may be carried forward');
-          } else {
+          } else if (forecast) {
             add('div', `${price(forecast.price_mnt)} ${unit}, forecast`);
             add('div', `${level} range ${price(forecast.lo80)} to ${price(forecast.hi80)}`);
           }
           return box;
         },
       },
-      xAxis: [monthAxis(0, labels), monthAxis(1, nearMonths, closeupWidth >= CLOSEUP_BOTH_MONTHS)],
-      yAxis: [priceAxis(0, unit), priceAxis(1, 'Close-up')],
+      xAxis: forecast
+        ? [monthAxis(0, labels), monthAxis(1, nearMonths, closeupWidth >= CLOSEUP_BOTH_MONTHS)]
+        : [monthAxis(0, labels)],
+      yAxis: forecast ? [priceAxis(0, unit), priceAxis(1, 'Close-up, own scale')] : [priceAxis(0, unit)],
       series: [
         ...backtestSeries,
         {
@@ -217,50 +276,7 @@ export function forecastOption({ series, months, predictions, closeupShare, unit
           itemStyle: { color: color.panel, borderColor: color.actual, borderWidth: 1.5 },
         },
         ...names,
-        { ...closeup, data: low, stack: 'band', symbol: 'none', silent: true, lineStyle: bandEdge },
-        {
-          ...closeup,
-          data: bandHeight,
-          stack: 'band',
-          symbol: 'none',
-          silent: true,
-          lineStyle: bandEdge,
-          areaStyle: { color: color.forecast, opacity: 0.3 },
-        },
-        {
-          ...closeup,
-          data: [...near.map((h) => h.price_mnt), null],
-          symbol: 'none',
-          lineStyle: { color: color.actual, width: 2 },
-        },
-        {
-          ...closeup,
-          showAllSymbol: true,
-          z: 5,
-          data: fromLast(forecast.price_mnt),
-          symbol: 'diamond',
-          symbolSize: (_: unknown, p: { dataIndex: number }) => (p.dataIndex === near.length ? 12 : 0),
-          itemStyle: { color: color.forecast },
-          lineStyle: { color: color.forecast, width: 2, type: 'dashed' },
-        },
-        {
-          // the name of the dashed line and its band, just above the top of the band
-          type: 'scatter',
-          xAxisIndex: 1,
-          yAxisIndex: 1,
-          silent: true,
-          symbolSize: 0,
-          data: nearMonths.map((_, i) => (i === near.length ? forecast.hi80 : null)),
-          label: {
-            show: true,
-            position: 'top',
-            align: 'right',
-            offset: [6, 0],
-            formatter: `Forecast ◆\nshaded ${level} range`,
-            lineHeight: 15,
-            ...textStyle,
-          },
-        },
+        ...forecastSeries,
       ],
     };
   };

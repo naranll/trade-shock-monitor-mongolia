@@ -1,12 +1,15 @@
 // Drive selection and expand/collapse in a real browser, check the results, take screenshots.   Run:  npm run check:ui
 import { preview } from 'vite';
 import { chromium } from 'playwright';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const out = fileURLToPath(new URL('../../docs/design/screenshots/', import.meta.url));
 mkdirSync(out, { recursive: true });
+const data = JSON.parse(readFileSync(new URL('../public/data/mutton_forecast.v1.json', import.meta.url), 'utf8'));
+const national = data.series.find((s) => s.id === 'national');
+const whole = (v) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(v);
 
 const server = await preview({ root, preview: { port: 4318, strictPort: false } });
 const url = server.resolvedUrls.local[0];
@@ -95,6 +98,39 @@ const sideways = (page) =>
       .map((el) => `${el.ariaLabel}: ${el.scrollWidth} in ${el.clientWidth}`),
   );
 
+/**
+ * All text of the page, hidden parts and spoken labels included, one piece per line. `textContent` would glue
+ * neighbouring elements together ("Expandm0"), and the word edges the id pattern needs would be lost.
+ */
+const allText = (page) =>
+  page.evaluate(() => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const parts = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) parts.push(node.nodeValue);
+    for (const el of document.body.querySelectorAll('[aria-label], [title]')) {
+      parts.push(el.getAttribute('aria-label') ?? '', el.getAttribute('title') ?? '');
+    }
+    return parts.join('\n');
+  });
+
+/** Names of the code that a reader must never see. */
+const IDS = /\b(m0|m1|ar1)\b|seasonal_naive|last_value|includes_zero/g;
+// a pattern that matches nothing would pass every page, so it is tried on each id first
+for (const id of ['m0', 'm1', 'ar1', 'seasonal_naive', 'last_value', 'includes_zero']) {
+  check(`shows ${id} here`.match(IDS) !== null, `the id pattern misses ${id}`);
+}
+
+/** What must hold on every view: no model id, no "prospective", no sample tag. */
+async function checkWords(page, where) {
+  const text = await allText(page);
+  const ids = text.match(IDS);
+  // a phrase may be split over several pieces, so phrases are also sought in the glued text
+  const glued = await page.evaluate(() => document.body.textContent);
+  check(!ids, `${where}: the page shows an id: ${ids}`);
+  check(!/prospective/i.test(text + glued), `${where}: the page says "prospective"`);
+  check(!/sample data/i.test(text + glued), `${where}: the page still says sample data`);
+}
+
 /** Click the empty corner of the map opposite the card. */
 async function clickEmptyMap(page) {
   const box = await page.locator('.map-chart').boundingBox();
@@ -109,6 +145,47 @@ check((await title(page)).startsWith('National'), 'starts on the national view')
 check((await cardName(page)) === '', 'no card at start');
 check((await crowded(page)).length === 0, `1440 map labels crowd: ${(await crowded(page)).join('; ')}`);
 check(await hasForecastMonth(page), '1440: the forecast month is on the axis');
+await checkWords(page, 'national');
+// the id check itself, on ids that sit against their neighbours as table cells and paragraphs do
+for (const html of ['<table><tbody><tr><th>m1</th><td>0.00156</td></tr></tbody></table>', '<p>Expand</p><p>m0, x</p>']) {
+  await page.evaluate((h) => {
+    const probe = document.body.appendChild(document.createElement('div'));
+    probe.id = 'probe';
+    probe.innerHTML = h;
+  }, html);
+  check((await allText(page)).match(IDS) !== null, `the id check misses an id in ${html}`);
+  await page.evaluate(() => document.getElementById('probe').remove());
+}
+const label0 = national.forecast.model_label;
+check((await page.locator('.area-right .subtitle').first().innerText()).startsWith(`${label0},`), 'subtitle names M0');
+check((await page.locator('.evaluation').innerText()).includes(`${label0} skill vs`), 'the skill line names M0');
+check((await clipped(page)).length === 0, `national: ${(await clipped(page)).join('; ')}`);
+const panel = await page.locator('.area-right').innerText();
+check(panel.includes(data.metadata.forecast_note), 'the pre-committed, not blind, one month statement is in sight');
+check(await page.locator('.disclosure').isVisible(), 'the statement is visible');
+check(panel.includes(whole(national.forecast.price_mnt)), 'the point forecast is the one in the file');
+const baselineLine = await page.locator('.baselines').innerText();
+for (const row of national.forecast.baselines) {
+  check(baselineLine.includes(`${row.model_label} ${whole(row.price_mnt)}`), `baseline shown: ${row.model_label}`);
+}
+check(panel.includes(`${whole(national.forecast.lo80)} to ${whole(national.forecast.hi80)}`), '80% range in MNT');
+check(panel.includes('Log change'), 'log change shown');
+check(panel.includes('Negative control passes, narrowly'), 'H5 shown as a negative control that passes narrowly');
+check(panel.includes('FAO meat index'), 'H5 says what it compares');
+check(panel.includes('Weak evidence'), 'H5 is called weak evidence in the small panel');
+const left = await page.locator('.area-left .stats').innerText();
+check(left.includes('80%') && left.includes('−3.8%') && left.includes('+3.5%'), 'forecast change has its range');
+await page.locator('.how summary').click();
+const how = await page.locator('.how-body').innerText();
+check(how.includes('exchange rate to 2026-09') && how.includes('no FAO value'), 'what the forecast read is said');
+check(!/\bto 2026-11\b/.test(how), 'no input is shown as reaching November');
+await page.locator('.how summary').click();
+const ranked = await page.locator('.rank tbody tr').allInnerTexts();
+for (const unit of data.series.filter((u) => u.id !== 'national')) {
+  const row = ranked.find((t) => t.includes(unit.name_en));
+  const shownValue = Math.abs(unit.summary.change_1m_pct).toFixed(1);
+  check(!!row && row.includes(`${shownValue}%`), `ranked list value of ${unit.name_en}`);
+}
 
 await mapLabel(page, 'Khovd').click();
 await settle(page);
@@ -120,11 +197,31 @@ for (const part of ['Price', 'Monthly change', 'Rank', 'of 22', 'Unchanged, of']
   check(card.includes(part), `card shows ${part}`);
 }
 check((await page.locator('tr.selected').innerText()).includes('Khovd'), 'ranked list marks the selected unit');
+const unitPanel = await page.locator('.area-right').innerText();
+check(unitPanel.includes('No forecast for single units'), 'a unit view says it has no forecast');
+check(!(await hasForecastMonth(page)), 'a unit chart has no forecast month');
+check(!unitPanel.includes('Baselines for'), 'a unit view shows no baselines');
+check((await page.locator('.area-left .stats').innerText()).includes('national only'), 'left panel: no forecast change');
+check(unitPanel.includes('Unchanged months, last 36'), 'a unit view shows the unchanged share');
+await page.locator('.how summary').click();
+check((await page.locator('.how-body').innerText()).includes('about the national median'), 'unit notes say national');
+await page.locator('.how summary').click();
+await checkWords(page, 'unit');
 await shot(page, 'home_selected');
 check((await clipped(page)).length === 0, `selected: ${(await clipped(page)).join('; ')}`);
 
 await clickEmptyMap(page);
 check((await cardName(page)) === '' && (await title(page)).startsWith('National'), 'click on empty map resets');
+
+// the only flag: a latest month that did not change
+for (const unchanged of [true, false]) {
+  const one = data.series.find((u) => u.id !== 'national' && (u.summary.change_1m_pct === 0) === unchanged);
+  await page.locator('.rank .row-button', { hasText: one.name_en }).click();
+  await settle(page);
+  const flagged = (await page.locator('.map-card').innerText()).includes('Latest month unchanged');
+  check(flagged === unchanged, `${one.name_en}: the unchanged flag should be ${unchanged ? 'shown' : 'absent'}`);
+  await clickEmptyMap(page);
+}
 
 // a click on the polygon itself, away from its label
 const label = await mapLabel(page, 'Ömnögovi').boundingBox();
@@ -197,8 +294,21 @@ const between = frames.filter((w) => w > before.right + 5 && w < wide.right - 5)
 check(between.length >= 2, `width is animated (${between.length} frames between ${before.right} and ${wide.right})`);
 check(await page.locator('.rail').isVisible(), 'rail is visible');
 check((await page.locator('.area-bottom').isVisible()), 'bottom panel stays');
-check((await page.locator('.detail-lower tbody tr').count()) === 4 + 5 + 22, 'method, hypothesis and unit rows');
-check((await page.locator('.area-right').innerText()).includes('not in sample data'), 'hypotheses are not invented');
+check((await page.locator('.detail-lower tbody tr').count()) === 4 + 5 + 5 + 22, 'target, method, test and unit rows');
+const tables = await page.locator('.detail-lower').innerText();
+check((tables.match(/not run/g) ?? []).length === 4, 'H1 to H4 are not run');
+check(tables.includes(data.evaluation.hypotheses[4].reading), 'H5 uses the wording of the result file');
+check(tables.includes('M1 is not published'), 'M1 is said to be unpublished');
+check(tables.includes('National median forecasts for'), 'the target table says it is national');
+const widths = await page.locator('.area-right').innerText();
+const novemberWidth = national.forecast.hi80_dlog - national.forecast.lo80_dlog;
+check(
+  widths.includes(`mean width was ${national.backtest.mean_width_dlog.toFixed(3)} in log change`) &&
+    widths.includes(`range is ${novemberWidth.toFixed(3)} wide`),
+  'backtest and November widths are shown in the same unit',
+);
+check(await hasForecastMonth(page), 'expanded: the forecast month is on the axis');
+await checkWords(page, 'expanded');
 await shot(page, 'home_expanded');
 check((await sideways(page)).length === 0, `expanded tables cut: ${(await sideways(page)).join('; ')}`);
 check((await clipped(page)).length === 0, `expanded: ${(await clipped(page)).join('; ')}`);
@@ -206,6 +316,9 @@ check((await clipped(page)).length === 0, `expanded: ${(await clipped(page)).joi
 await page.locator('.detail-lower .row-button', { hasText: 'Selenge' }).click();
 await settle(page);
 check((await title(page)).startsWith('Selenge'), 'unit table selects a unit');
+const both = await page.locator('.area-right').innerText();
+check(both.includes('National median forecasts for'), 'unit view: the national table is named national');
+check(both.includes(data.metadata.forecast_note), 'unit view: the statement travels with the national forecast');
 check((await cardName(page)).startsWith('Selenge'), 'card follows in the expanded layout');
 await shot(page, 'home_expanded_selected');
 check((await clipped(page)).length === 0, `expanded and selected: ${(await clipped(page)).join('; ')}`);
@@ -245,6 +358,7 @@ for (const [name, w, h] of [
   const other = await open(w, h);
   if (w >= 1000) check((await crowded(other)).length === 0, `${name} map labels crowd: ${(await crowded(other)).join('; ')}`);
   check(await hasForecastMonth(other), `${name}: the forecast month is on the axis`);
+  check((await clipped(other)).length === 0, `${name} national: ${(await clipped(other)).join('; ')}`);
   await other.locator('.rank .row-button', { hasText: 'Khovd' }).click();
   await settle(other);
   check((await cardName(other)).startsWith('Khovd'), `${name}: selects`);
@@ -257,7 +371,13 @@ for (const [name, w, h] of [
   await shot(other, `${name}_expanded`);
   check((await brokenWords(other)).length === 0, `${name} words broken: ${(await brokenWords(other)).join(' | ')}`);
   check((await sideways(other)).length === 0, `${name} tables cut: ${(await sideways(other)).join('; ')}`);
+  await other.locator('.map-card button', { hasText: 'National' }).click();
+  await settle(other);
   check(await hasForecastMonth(other), `${name} expanded: the forecast month is on the axis`);
+  check((await clipped(other)).length === 0, `${name} expanded national: ${(await clipped(other)).join('; ')}`);
+  check((await brokenWords(other)).length === 0, `${name} national words broken: ${(await brokenWords(other)).join(' | ')}`);
+  check((await sideways(other)).length === 0, `${name} national tables cut: ${(await sideways(other)).join('; ')}`);
+  await shot(other, `${name}_expanded_national`);
   await other.close();
 }
 

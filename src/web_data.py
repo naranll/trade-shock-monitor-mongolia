@@ -1,11 +1,9 @@
-"""Build the three JSON files the website reads. Pure functions; scripts/build_web_data.py writes them.
+"""The website's reference files (events, map), the unit table and the shared names. Pure functions.
 
-1. mutton_forecast.sample.v1.json  INVENTED prices and scores, in the shape of the real export (SAMPLE DATA).
-2. events.v1.json                  real: dates and confidence from data/reference/events_log.csv; the text a reader
-                                   sees comes from src/lookups/event_public_text_proposed.csv.
-3. mn_adm1.v1.json                 real: geoBoundaries ADM1 (simplified file), one polygon per NSO unit.
-
-The sample builder reads NO file with real prices: it never opens data/clean/. Nothing is fitted.
+1. events.v1.json    dates and confidence from data/reference/events_log.csv; the text a reader sees comes from
+                     src/lookups/event_public_text_proposed.csv.
+2. mn_adm1.v1.json   geoBoundaries ADM1 (simplified file), one polygon per NSO unit.
+The forecast file is built by src/web_export.py; scripts/build_web_data.py writes all three.
 """
 import csv
 import json
@@ -24,17 +22,14 @@ EVENTS_LOG = ROOT / "data" / "reference" / "events_log.csv"
 EVENT_TEXT = LOOKUPS / "event_public_text_proposed.csv"
 BOUNDARIES = RAW / "geoboundaries" / "geoBoundaries-MNG-ADM1_simplified.geojson"
 CONFIDENCE = ("High", "Medium-High", "Medium", "Low")
-SEED = 20261208
 CAPITAL_CODE = "511"
 GOOD = {"id": "mutton", "name_mn": "Хонины мах, ястай, кг", "name_en": "Mutton, bone-in", "unit": "MNT/kg"}
-# the card each chart links to; copied into web/public/ by scripts/build_web_data.py
+# the cards the charts link to; copied into web/public/ by scripts/build_web_data.py
 CARD_SOURCE = ROOT / "docs" / "cards" / "web_data_flow.md"
 CARD_PUBLIC = "cards/web_data_flow.txt"
-N_TEST_MONTHS = 129
-# id, good and role as registered (docs/preregistrations.md). No status: the sample must not invent an outcome.
-HYPOTHESES = (("H1", "first-grade flour", "Confirmatory"), ("H2", "sugar (HS 1701)", "Confirmatory"),
-              ("H3", "vegetable oil (HS 1512)", "Confirmatory"), ("H4", "loose milk", "Negative control"),
-              ("H5", "mutton", "Negative control"))
+FORECAST_CARD_SOURCE = ROOT / "docs" / "cards" / "mutton_national_forecast.md"
+FORECAST_CARD_PUBLIC = "cards/mutton_national_forecast.txt"
+CARDS = ((CARD_SOURCE, CARD_PUBLIC), (FORECAST_CARD_SOURCE, FORECAST_CARD_PUBLIC))
 
 
 # ---------------------------------------------------------------- units
@@ -172,126 +167,6 @@ def build_map_file(path=BOUNDARIES, units=None, digits=3):
             "attribution": "Administrative boundaries courtesy of geoBoundaries.org (ODbL 1.0; "
                            "source: OpenStreetMap, Wambacher; 2017)",
             "features": [f for _, f in features]}
-
-
-# ---------------------------------------------------------------- sample forecast
-
-def _sample_history(units, months, rng):
-    """INVENTED prices per unit, MNT per kg, rounded to 50. A shared season and drift, own noise, many repeats."""
-    n = len(months)
-    season = 0.028 * np.sin(2 * np.pi * (np.array([m.month for m in months]) - 2) / 12)
-    shared = 0.005 + season + rng.normal(0.0, 0.012, n)
-    prices = {}
-    for unit in units:
-        level = rng.uniform(3000.0, 4200.0) * (1.25 if unit["id"] == CAPITAL_CODE else 1.0)
-        carry = rng.uniform(0.05, 0.35)                     # chance that a month repeats the price before
-        path, exact = [], level
-        for t in range(n):
-            exact *= np.exp(shared[t] + rng.normal(0.0, 0.02))
-            rounded = float(int(round(exact / 50.0)) * 50)
-            path.append(path[-1] if path and rng.random() < carry else rounded)
-        prices[unit["id"]] = path
-    return prices
-
-
-def _sample_forecast(prices, level=0.8):
-    """Seasonal naive on invented prices: next change = the change of the same month one year earlier.
-
-    The interval uses the 10th and 90th percentile of the last 36 such errors (amendment 2, choice 8).
-    Sample data only. The real baselines are part 2 of slice 1 and are not defined here.
-    """
-    d = np.diff(np.log(np.asarray(prices, dtype=float)))
-    errors = d[-36:] - d[-48:-12]
-    point = prices[-1] * np.exp(d[-12])
-    lo_q, hi_q = np.quantile(errors, [(1 - level) / 2, 1 - (1 - level) / 2])
-    lo, hi = min(point * np.exp(lo_q), point), max(point * np.exp(hi_q), point)
-    return round(float(point)), round(float(lo)), round(float(hi))
-
-
-def _sample_backtest(months, prices, n=N_TEST_MONTHS):
-    """The same rule walked forward over the last n months: each prediction sees only the months before it."""
-    predictions = []
-    for t in range(len(prices) - n, len(prices)):
-        point, lo, hi = _sample_forecast(prices[:t])
-        predictions.append({"month": months[t], "price_mnt": point, "lo80": lo, "hi80": hi})
-    return predictions
-
-
-def _sample_series(unit_id, name_mn, name_en, level, months, prices):
-    point, lo, hi = _sample_forecast(prices)
-    predictions = _sample_backtest(months, prices)
-    return {
-        "id": unit_id, "name_mn": name_mn, "name_en": name_en, "level": level,
-        "quality": contract.zero_change_quality(prices),
-        "summary": {"n_months": len(months), "first_month": months[0], "last_month": months[-1],
-                    "latest_price_mnt": prices[-1],
-                    "change_1m_pct": round(contract.percent_change(prices[-1], prices[-2]), 2),
-                    "forecast_change_pct": round(contract.percent_change(point, prices[-1]), 2),
-                    "change_rank": None},
-        "history": [{"month": m, "price_mnt": p} for m, p in zip(months, prices)],
-        "forecast": {"month": contract.next_month(months[-1]), "price_mnt": point, "lo80": lo, "hi80": hi},
-        "backtest": {**contract.backtest_summary(prices, predictions), "predictions": predictions},
-    }
-
-
-def _sample_methods(prices, predictions):
-    """National scores. Seasonal naive and last value are computed on the invented series; AR(1) and M0 are made up.
-
-    M0 is made "not useful" (its interval includes zero), so the page shows the path where a baseline is published.
-    """
-    actual, predicted = contract.log_changes(prices, predictions)
-    best = float(np.mean((actual - predicted) ** 2))
-    best_mae = float(np.mean(np.abs(actual - predicted)))
-    rows = [("seasonal_naive", best, best_mae, None),
-            ("last_value", float(np.mean(actual ** 2)), float(np.mean(np.abs(actual))), [-1.6, -0.5]),
-            ("ar1", best * 1.22, best_mae * 1.1, [-0.45, -0.03]),
-            ("M0", best * 0.97, best_mae * 0.98, [-0.09, 0.14])]
-    return [{"name": name, "mse": round(mse, 7), "mae": round(mae, 5),
-             "skill_vs_best_baseline": None if ci is None else round(1 - round(mse, 7) / round(best, 7), 3),
-             "ci95": ci} for name, mse, mae, ci in rows]
-
-
-def build_sample_payload(units=None, seed=SEED, origin="2026-10", first="2010-12"):
-    """The whole sample file. Same seed, same file. Every price and score in it is made up."""
-    units = units or read_units()
-    rng = np.random.default_rng(seed)
-    periods = pd.period_range(first, origin, freq="M")
-    months = periods.strftime("%Y-%m").tolist()
-    prices = _sample_history(units, periods, rng)
-    national = [float(v) for v in np.median(np.array([prices[u["id"]] for u in units]), axis=0)]
-
-    series = [_sample_series("national", "Улсын медиан", "National median", "national", months, national)]
-    series += [_sample_series(u["id"], u["name_mn"], u["name_en"], u["level"], months, prices[u["id"]])
-               for u in units]
-    ranks = contract.competition_ranks({s["id"]: s["summary"]["change_1m_pct"] for s in series[1:]})
-    for s in series[1:]:
-        s["summary"]["change_rank"] = ranks[s["id"]]
-
-    return {
-        "schema_version": contract.SCHEMA_VERSION,
-        "metadata": {
-            "is_fixture": True,
-            "model_card": CARD_PUBLIC,
-            "generated_at": "2026-12-08T00:00:00Z",
-            "code_commit": "sample",
-            "label": "exploratory",
-            "good": GOOD,
-            "forecast_origin": origin,
-            "target_month": contract.next_month(origin),
-            "horizon_months": 1,
-            "data_vintage": [{"table": "sample", "source_file": "none: invented values",
-                              "source_updated": None, "last_month": origin, "sha256": None}],
-            "preregistration": {"version": 1, "amendments": [1, 2], "commit": "sample"},
-            "method": {"name": "seasonal_naive",
-                       "why_chosen": "Sample: M0 does not beat the best baseline, so the baseline is shown.",
-                       "interval_level": 0.8,
-                       "interval_method": "Forecast plus the 10th and 90th percentile of the last 36 errors."},
-        },
-        "evaluation": {"n_test_months": N_TEST_MONTHS,
-                       "methods": _sample_methods(national, series[0]["backtest"]["predictions"]),
-                       "hypotheses": [{"id": i, "good": g, "role": r, "status": None} for i, g, r in HYPOTHESES]},
-        "series": series,
-    }
 
 
 def to_json(obj):

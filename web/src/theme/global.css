@@ -77,7 +77,7 @@ h3 {
   min-height: 0;
   display: grid;
   gap: var(--space-m);
-  grid-template-columns: clamp(252px, 19%, 300px) minmax(0, 1fr) clamp(330px, 26%, 420px);
+  grid-template-columns: clamp(252px, 19%, 300px) minmax(0, 1fr) clamp(330px, 28%, 430px);
   grid-template-rows: minmax(0, 1fr) 236px;
   grid-template-areas:
     'left map right'
@@ -340,7 +340,34 @@ h3 {
 }
 
 .forecast-chart {
-  flex: 1 0 130px;
+  flex: 1 0 122px;
+}
+
+/* what may be claimed for the forecast month: set apart, never hidden */
+.disclosure {
+  margin-top: var(--space-xs);
+  padding-left: var(--space-s);
+  border-left: 2px solid var(--color-text-primary);
+  font-size: var(--type-small);
+}
+
+.baselines,
+.table-note {
+  font-size: var(--type-small);
+  color: var(--color-text-secondary);
+}
+
+.stats .stat-range {
+  display: block;
+  font-size: var(--type-small);
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.no-value {
+  font-size: var(--type-small);
+  font-weight: 400;
+  color: var(--color-text-secondary);
 }
 
 .chart-notes {
@@ -383,6 +410,14 @@ h3 {
 }
 
 .how {
+  font-size: var(--type-small);
+}
+
+.foot-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-m);
   font-size: var(--type-small);
 }
 
@@ -690,8 +725,12 @@ tr.selected .row-button {
   gap: var(--space-xl);
 }
 
+.dashboard.expanded .headline {
+  flex: 0 0 250px;
+}
+
 .dashboard.expanded .area-right .forecast-chart {
-  flex: 0 0 176px;
+  flex: 0 0 136px;
 }
 
 .dashboard.expanded .detail-box {
@@ -705,7 +744,7 @@ tr.selected .row-button {
   grid-template-rows: minmax(0, 1fr);
   gap: var(--space-m);
   flex: 1 1 0;
-  min-height: 200px;
+  min-height: 150px;
 }
 
 .detail-box {
@@ -805,8 +844,13 @@ tr.selected .row-button {
    The map names every unit only if it is wide enough, so the side panels give way before the map does. */
 
 @media (max-width: 1359px) {
+  /* the narrower right panel wraps more, so the page needs more height; it scrolls if the screen is shorter */
+  .frame {
+    min-height: 1000px;
+  }
+
   .dashboard {
-    grid-template-columns: 232px minmax(0, 1fr) 300px;
+    grid-template-columns: 232px minmax(0, 1fr) 320px;
   }
 }
 
@@ -900,6 +944,10 @@ tr.selected .row-button {
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-xs);
+  }
+
+  .dashboard.expanded .headline {
+    flex: none;
   }
 
   .map-stage {
@@ -999,7 +1047,7 @@ tr.selected .row-button {
   }
 }
 
-/* phone: text cells wrap between words, figures never split, and one column gives way */
+/* phone: text cells wrap between words, figures never split */
 @media (max-width: 759px) {
   .data-table tbody th,
   .data-table tbody td {
@@ -1013,10 +1061,6 @@ tr.selected .row-button {
   .data-table th,
   .data-table td {
     padding: 0 2px;
-  }
-
-  .data-table .wide-only {
-    display: none;
   }
 
   .scroll-hint {

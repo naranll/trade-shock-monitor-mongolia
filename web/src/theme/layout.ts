@@ -5,9 +5,9 @@ export const CHART_MONTHS = 36;
 
 /** One month is a few pixels among 36, so the forecast is drawn in a close-up beside the history. */
 export const CLOSEUP_MONTHS = 3;
-export const CLOSEUP_SHARE = 0.34;
+export const CLOSEUP_SHARE = 0.42;
 /** The same close-up in the expanded panel, which is much wider. */
-export const CLOSEUP_SHARE_WIDE = 0.24;
+export const CLOSEUP_SHARE_WIDE = 0.26;
 
 /** Months of price shown before the first event in the timeline. */
 export const TIMELINE_LEAD_MONTHS = 12;
@@ -35,9 +35,9 @@ export const LABEL_NUDGE: Record<string, [number, number]> = {
  * short of the text; both are [longitude, latitude].
  */
 export const OUTSIDE_LABELS: Record<string, { label: [number, number]; leader: [number, number] }> = {
-  '511': { label: [110.4, 51.0], leader: [110.0, 50.45] }, // Ulaanbaatar
+  '511': { label: [111.2, 51.0], leader: [110.6, 50.5] }, // Ulaanbaatar
   '345': { label: [106.9, 51.6], leader: [106.82, 51.05] }, // Darkhan-Uul
-  '261': { label: [103.4, 51.6], leader: [103.52, 51.05] }, // Orkhon
+  '261': { label: [102.6, 51.6], leader: [102.85, 51.05] }, // Orkhon
   '342': { label: [110.5, 45.65], leader: [109.85, 45.95] }, // Govisumber
 };
 
