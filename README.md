@@ -44,7 +44,7 @@ py -I scripts/s3_build_clean.py
 py -I scripts/s2_nso_price_panel.py
 ```
 
-Step a rewrites the parquet tables and `src/lookups/aimag_polygon_proposed.csv` and `station_aimag_proposed.csv`. It does **not** overwrite `data/clean/partner_dim.csv` if that file exists.
+Step a rewrites the parquet tables and `src/lookups/station_aimag_proposed.csv`. It does **not** overwrite `data/clean/partner_dim.csv` if that file exists, and it never writes the approved `data/reference/aimag_polygon.csv`.
 
 ### 4. Check
 

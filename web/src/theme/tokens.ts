@@ -17,10 +17,10 @@ export const color = {
   actual: '#4a8fd6', // actual or history, nothing else
   forecast: '#f2b84b', // forecast or prediction
   trade: '#2fbfa5', // partners and trade: reserved, not used on the Home view
-  risk: '#f2706a', // risk, disruption events, negative change
-  // map fills, dark enough for white labels. A rise has no colour of its own in notes.md: neutral grey
-  mapRise: '#5f6878',
-  mapFall: '#a8454a',
+  risk: '#f2706a', // risk: disruption events and a price rise
+  // map fills, dark enough for white labels. A rise is coral (a risk to households); a fall has no colour of its own
+  mapRise: '#a8454a',
+  mapFall: '#5f6878',
   mapUnchanged: '#2c3654',
 } as const;
 

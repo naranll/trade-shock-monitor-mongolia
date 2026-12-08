@@ -1,6 +1,7 @@
 /** Bottom panel: logged events in lanes above the national median price, on one time axis. */
 import { useCallback, type CSSProperties } from 'react';
 import { EChart } from './EChart';
+import { CardLink } from './CardLink';
 import { color, type as font } from '../theme/tokens';
 import { LABEL_FLIP_AT, TIMELINE_LEAD_MONTHS } from '../theme/layout';
 import { eventDate, price, unitText } from '../data/format';
@@ -36,9 +37,13 @@ interface Props {
   meta: Metadata;
   national: Series;
   events: TradeEvent[];
+  /** "proposed" while the owner has not approved the wording of the notes. */
+  textStatus?: string;
+  card?: string;
 }
 
-export function TimelinePanel({ meta, national, events }: Props) {
+export function TimelinePanel({ meta, national, events, textStatus, card }: Props) {
+  const proposed = textStatus !== 'approved';
   const first = events.reduce((a, e) => (e.start < a ? e.start : a), events[0]?.start ?? meta.forecast_origin);
   const from = Math.max(monthsBefore(first, TIMELINE_LEAD_MONTHS), time(national.history[0].month));
   const to = time(meta.target_month);
@@ -83,8 +88,30 @@ export function TimelinePanel({ meta, national, events }: Props) {
       series: [
         {
           type: 'line',
-          symbol: 'none',
-          data: points.map((h) => [time(h.month), h.price_mnt]),
+          data: points.map((h, i) => {
+            const value = [time(h.month), h.price_mnt];
+            // the line is named where it starts, so it needs no legend
+            return i === 0
+              ? {
+                  value,
+                  symbol: 'circle',
+                  symbolSize: 7,
+                  label: {
+                    show: true,
+                    position: 'top',
+                    align: 'left',
+                    formatter: 'National median price',
+                    color: color.textPrimary,
+                    fontFamily: font.family,
+                    fontSize: font.small,
+                    textBorderColor: color.panel,
+                    textBorderWidth: 3,
+                  },
+                }
+              : { value, symbol: 'none' };
+          }),
+          showAllSymbol: true,
+          itemStyle: { color: color.actual },
           lineStyle: { color: color.actual, width: 2 },
         },
       ],
@@ -102,7 +129,8 @@ export function TimelinePanel({ meta, national, events }: Props) {
         </p>
         <p className="footnote">
           {sample ? 'Events are real entries of the events log. The price line is SAMPLE DATA. ' : ''}
-          Timing is context, not cause.
+          Timing is context, not cause.{proposed ? ' Event notes are proposed text.' : ''}{' '}
+          <CardLink card={card} about="timeline" />
         </p>
       </div>
 
@@ -138,6 +166,7 @@ export function TimelinePanel({ meta, national, events }: Props) {
               </button>
               <div role="tooltip" id={`event-${event.id}`} className="event-card">
                 <strong>{event.name}</strong>
+                {proposed && <p className="proposed-tag">Proposed text, awaiting review</p>}
                 <p>{dates(event)}</p>
                 <p>Products: {event.products}</p>
                 <p>{event.note}</p>

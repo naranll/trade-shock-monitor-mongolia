@@ -18,7 +18,7 @@ from . import web_contract as contract
 
 LOOKUPS = ROOT / "src" / "lookups"
 UNIT_CODES = LOOKUPS / "aimag_geo_code.csv"
-POLYGON_MAPPING = LOOKUPS / "aimag_polygon_proposed.csv"       # PROPOSED: not yet approved by the owner
+POLYGON_MAPPING = ROOT / "data" / "reference" / "aimag_polygon.csv"  # approved by the owner, tests/test_aimag_polygon.py
 EVENTS_LOG = ROOT / "data" / "reference" / "events_log.csv"
 # PROPOSED: not yet approved by the owner. The log's own notes are working notes with unchecked figures
 EVENT_TEXT = LOOKUPS / "event_public_text_proposed.csv"
@@ -27,6 +27,14 @@ CONFIDENCE = ("High", "Medium-High", "Medium", "Low")
 SEED = 20261208
 CAPITAL_CODE = "511"
 GOOD = {"id": "mutton", "name_mn": "Хонины мах, ястай, кг", "name_en": "Mutton, bone-in", "unit": "MNT/kg"}
+# the card each chart links to; copied into web/public/ by scripts/build_web_data.py
+CARD_SOURCE = ROOT / "docs" / "cards" / "web_data_flow.md"
+CARD_PUBLIC = "cards/web_data_flow.txt"
+N_TEST_MONTHS = 129
+# id, good and role as registered (docs/preregistrations.md). No status: the sample must not invent an outcome.
+HYPOTHESES = (("H1", "first-grade flour", "Confirmatory"), ("H2", "sugar (HS 1701)", "Confirmatory"),
+              ("H3", "vegetable oil (HS 1512)", "Confirmatory"), ("H4", "loose milk", "Negative control"),
+              ("H5", "mutton", "Negative control"))
 
 
 # ---------------------------------------------------------------- units
@@ -78,7 +86,9 @@ def read_events(path=EVENTS_LOG, text_path=EVENT_TEXT):
 
 
 def build_events_file(path=EVENTS_LOG):
-    return {"schema_version": "1", "source_file": "data/reference/events_log.csv", "events": read_events(path)}
+    # text_status stays "proposed" until the owner approves EVENT_TEXT; the page prints it on every event
+    return {"schema_version": "1", "source_file": "data/reference/events_log.csv", "text_status": "proposed",
+            "card": CARD_PUBLIC, "events": read_events(path)}
 
 
 # ---------------------------------------------------------------- map
@@ -158,6 +168,7 @@ def build_map_file(path=BOUNDARIES, units=None, digits=3):
         }))
     features.sort(key=lambda item: -item[0])
     return {"type": "FeatureCollection",
+            "card": CARD_PUBLIC,
             "attribution": "Administrative boundaries courtesy of geoBoundaries.org (ODbL 1.0; "
                            "source: OpenStreetMap, Wambacher; 2017)",
             "features": [f for _, f in features]}
@@ -197,21 +208,47 @@ def _sample_forecast(prices, level=0.8):
     return round(float(point)), round(float(lo)), round(float(hi))
 
 
-def _sample_series(unit_id, name_mn, name_en, level, months, prices, rng):
+def _sample_backtest(months, prices, n=N_TEST_MONTHS):
+    """The same rule walked forward over the last n months: each prediction sees only the months before it."""
+    predictions = []
+    for t in range(len(prices) - n, len(prices)):
+        point, lo, hi = _sample_forecast(prices[:t])
+        predictions.append({"month": months[t], "price_mnt": point, "lo80": lo, "hi80": hi})
+    return predictions
+
+
+def _sample_series(unit_id, name_mn, name_en, level, months, prices):
     point, lo, hi = _sample_forecast(prices)
+    predictions = _sample_backtest(months, prices)
     return {
         "id": unit_id, "name_mn": name_mn, "name_en": name_en, "level": level,
         "quality": contract.zero_change_quality(prices),
         "summary": {"n_months": len(months), "first_month": months[0], "last_month": months[-1],
+                    "latest_price_mnt": prices[-1],
                     "change_1m_pct": round(contract.percent_change(prices[-1], prices[-2]), 2),
                     "forecast_change_pct": round(contract.percent_change(point, prices[-1]), 2),
                     "change_rank": None},
         "history": [{"month": m, "price_mnt": p} for m, p in zip(months, prices)],
         "forecast": {"month": contract.next_month(months[-1]), "price_mnt": point, "lo80": lo, "hi80": hi},
-        "backtest": {"n_test_months": 129, "coverage80": round(float(rng.uniform(0.68, 0.86)), 3),
-                     "mean_width_mnt": round((hi - lo) * float(rng.uniform(0.9, 1.1))),
-                     "skill_vs_last_value": round(float(rng.uniform(-0.05, 0.3)), 3)},
+        "backtest": {**contract.backtest_summary(prices, predictions), "predictions": predictions},
     }
+
+
+def _sample_methods(prices, predictions):
+    """National scores. Seasonal naive and last value are computed on the invented series; AR(1) and M0 are made up.
+
+    M0 is made "not useful" (its interval includes zero), so the page shows the path where a baseline is published.
+    """
+    actual, predicted = contract.log_changes(prices, predictions)
+    best = float(np.mean((actual - predicted) ** 2))
+    best_mae = float(np.mean(np.abs(actual - predicted)))
+    rows = [("seasonal_naive", best, best_mae, None),
+            ("last_value", float(np.mean(actual ** 2)), float(np.mean(np.abs(actual))), [-1.6, -0.5]),
+            ("ar1", best * 1.22, best_mae * 1.1, [-0.45, -0.03]),
+            ("M0", best * 0.97, best_mae * 0.98, [-0.09, 0.14])]
+    return [{"name": name, "mse": round(mse, 7), "mae": round(mae, 5),
+             "skill_vs_best_baseline": None if ci is None else round(1 - round(mse, 7) / round(best, 7), 3),
+             "ci95": ci} for name, mse, mae, ci in rows]
 
 
 def build_sample_payload(units=None, seed=SEED, origin="2026-10", first="2010-12"):
@@ -223,28 +260,18 @@ def build_sample_payload(units=None, seed=SEED, origin="2026-10", first="2010-12
     prices = _sample_history(units, periods, rng)
     national = [float(v) for v in np.median(np.array([prices[u["id"]] for u in units]), axis=0)]
 
-    series = [_sample_series("national", "Улсын медиан", "National median", "national", months, national, rng)]
-    series += [_sample_series(u["id"], u["name_mn"], u["name_en"], u["level"], months, prices[u["id"]], rng)
+    series = [_sample_series("national", "Улсын медиан", "National median", "national", months, national)]
+    series += [_sample_series(u["id"], u["name_mn"], u["name_en"], u["level"], months, prices[u["id"]])
                for u in units]
     ranks = contract.competition_ranks({s["id"]: s["summary"]["change_1m_pct"] for s in series[1:]})
     for s in series[1:]:
         s["summary"]["change_rank"] = ranks[s["id"]]
 
-    # invented scores. Seasonal naive is made the best baseline and M0 "not useful", to show that path.
-    best = 0.00110
-    methods = [
-        {"name": "seasonal_naive", "mse": best, "mae": 0.0251, "skill_vs_best_baseline": None, "ci95": None},
-        {"name": "last_value", "mse": 0.00152, "mae": 0.0298, "ci95": [-0.71, -0.12]},
-        {"name": "ar1", "mse": 0.00134, "mae": 0.0277, "ci95": [-0.45, -0.03]},
-        {"name": "M0", "mse": 0.00106, "mae": 0.0247, "ci95": [-0.09, 0.14]},
-    ]
-    for m in methods[1:]:
-        m["skill_vs_best_baseline"] = round(1 - m["mse"] / best, 3)
-
     return {
         "schema_version": contract.SCHEMA_VERSION,
         "metadata": {
             "is_fixture": True,
+            "model_card": CARD_PUBLIC,
             "generated_at": "2026-12-08T00:00:00Z",
             "code_commit": "sample",
             "label": "exploratory",
@@ -260,7 +287,9 @@ def build_sample_payload(units=None, seed=SEED, origin="2026-10", first="2010-12
                        "interval_level": 0.8,
                        "interval_method": "Forecast plus the 10th and 90th percentile of the last 36 errors."},
         },
-        "evaluation": {"n_test_months": 129, "methods": methods},
+        "evaluation": {"n_test_months": N_TEST_MONTHS,
+                       "methods": _sample_methods(national, series[0]["backtest"]["predictions"]),
+                       "hypotheses": [{"id": i, "good": g, "role": r, "status": None} for i, g, r in HYPOTHESES]},
         "series": series,
     }
 

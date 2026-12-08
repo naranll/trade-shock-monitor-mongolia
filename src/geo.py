@@ -1,7 +1,7 @@
-"""geoBoundaries ADM1 for Mongolia: copy into data/interim, list polygons, propose a mapping to NSO names.
+"""geoBoundaries ADM1 for Mongolia: copy into data/interim, list polygons, map them to NSO names.
 
 Raw input : data/raw/geoboundaries/ (read-only)  ->  COPY in data/interim/geoboundaries/
-Nothing here changes a table: the mapping is a PROPOSAL (src/lookups/aimag_polygon_proposed.csv) for the owner to review.
+Nothing here changes a table. The owner approved the mapping; the approved copy is data/reference/aimag_polygon.csv.
 """
 import json
 import shutil
@@ -13,8 +13,9 @@ from . import RAW, INTERIM, ROOT
 GEO_RAW = RAW / "geoboundaries"
 GEO_COPY = INTERIM / "geoboundaries"
 LOOKUPS = ROOT / "src" / "lookups"
+APPROVED_MAPPING = ROOT / "data" / "reference" / "aimag_polygon.csv"
 
-# Proposed mapping, written from knowledge of Mongolian place names (NOT from a file). Confidence says how sure.
+# The mapping as first proposed (approved unchanged), written from knowledge of Mongolian place names (NOT from a file). Confidence says how sure.
 # The NSO spellings are the ones in the price panel (checked in assert below via `check_mapping`).
 PROPOSED = [
     # shapeName,   shapeISO,  NSO name,       confidence, note
@@ -85,3 +86,28 @@ def check_mapping(polygons, mapping, nso_names):
     problems += [f"NSO name not in panel: {n}" for n in mapping["nso_name"] if n not in set(nso_names)]
     problems += [f"NSO name without polygon: {n}" for n in set(nso_names) - set(mapping["nso_name"])]
     return problems
+
+
+def approval_failures(mapping, panel_names, file_isos):
+    """The owner's condition for the aimag mapping, row by row. Returns the failures (empty = passes).
+
+    mapping     : table with nso_name and shapeISO
+    panel_names : one name per unit of nso_prices_monthly (repeats kept, so a doubled unit shows)
+    file_isos   : one shapeISO per feature of a geoBoundaries file
+    """
+    panel_names, file_isos = list(panel_names), list(file_isos)
+    names, isos = list(mapping["nso_name"]), list(mapping["shapeISO"])
+    failures = []
+    for row, (name, iso) in enumerate(zip(names, isos), start=2):          # row 1 of the CSV is the header
+        if panel_names.count(name) != 1:
+            failures.append(f"row {row}: nso_name {name!r} appears {panel_names.count(name)} times in the panel units")
+        if file_isos.count(iso) != 1:
+            failures.append(f"row {row}: shapeISO {iso!r} appears {file_isos.count(iso)} times in the boundary file")
+        if isos.count(iso) != 1:
+            failures.append(f"row {row}: shapeISO {iso!r} is used by {isos.count(iso)} rows")
+    for unit in sorted(set(panel_names)):
+        if names.count(unit) != 1:
+            failures.append(f"panel unit {unit!r} is used {names.count(unit)} times in the mapping")
+    if len(set(panel_names)) != 22:
+        failures.append(f"the panel has {len(set(panel_names))} units, not 22")
+    return failures

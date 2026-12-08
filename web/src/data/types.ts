@@ -4,6 +4,7 @@
  */
 export interface Metadata {
   is_fixture: boolean; // PROPOSED
+  model_card?: string; // PROPOSED: path of the card the forecast charts link to
   generated_at: string;
   code_commit: string;
   label: 'exploratory';
@@ -30,6 +31,20 @@ export interface EvaluationMethod {
   ci95: [number, number] | null;
 }
 
+export interface Prediction {
+  month: string;
+  price_mnt: number;
+  lo80: number;
+  hi80: number;
+}
+
+export interface Hypothesis {
+  id: string;
+  good: string;
+  role: string;
+  status: string | null;
+}
+
 export interface Series {
   id: string;
   name_mn: string;
@@ -41,6 +56,7 @@ export interface Series {
     n_months: number;
     first_month: string;
     last_month: string;
+    latest_price_mnt: number;
     change_1m_pct: number;
     forecast_change_pct: number;
     change_rank: number | null;
@@ -52,13 +68,14 @@ export interface Series {
     coverage80: number;
     mean_width_mnt: number;
     skill_vs_last_value: number;
+    predictions?: Prediction[]; // PROPOSED
   };
 }
 
 export interface ForecastFile {
   schema_version: string;
   metadata: Metadata;
-  evaluation: { n_test_months: number; methods: EvaluationMethod[] };
+  evaluation: { n_test_months: number; methods: EvaluationMethod[]; hypotheses?: Hypothesis[] /* PROPOSED */ };
   series: Series[];
 }
 
@@ -79,11 +96,14 @@ export interface TradeEvent {
 export interface EventsFile {
   schema_version: string;
   source_file: string;
+  text_status?: string; // "proposed" until the owner approves the reader-facing wording
+  card?: string;
   events: TradeEvent[];
 }
 
 export interface MapFile {
   type: 'FeatureCollection';
+  card?: string;
   attribution: string;
   features: {
     type: 'Feature';

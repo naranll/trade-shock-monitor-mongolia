@@ -82,6 +82,18 @@ h3 {
   grid-template-areas:
     'left map right'
     'bottom bottom bottom';
+  transition: grid-template-columns 250ms ease;
+}
+
+/* right panel expanded: it takes about 60% of the screen, the left panel becomes a rail, the map takes the rest */
+.dashboard.expanded {
+  grid-template-columns: 44px minmax(0, 1fr) 60%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard {
+    transition: none;
+  }
 }
 
 .panel {
@@ -103,10 +115,13 @@ h3 {
 
 .area-map {
   grid-area: map;
+  container: map / inline-size;
 }
 
 .area-right {
   grid-area: right;
+  /* the tables of the expanded panel arrange themselves by the panel's own width */
+  container: right / inline-size;
   position: relative;
   overflow-y: auto;
   gap: var(--space-xs);
@@ -211,11 +226,11 @@ h3 {
 }
 
 .arrow-rise {
-  color: var(--color-text-primary);
+  color: var(--color-risk);
 }
 
 .arrow-fall {
-  color: var(--color-risk);
+  color: var(--color-text-secondary);
 }
 
 .arrow-unchanged {
@@ -236,6 +251,7 @@ h3 {
 }
 
 .rank-scroll {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -268,6 +284,13 @@ h3 {
 }
 
 /* ---------------------------------------------------------------- map */
+
+.map-stage {
+  position: relative;
+  flex: 1;
+  display: flex;
+  min-height: 240px;
+}
 
 .map-chart {
   flex: 1;
@@ -317,10 +340,10 @@ h3 {
 }
 
 .forecast-chart {
-  flex: 1 0 150px;
+  flex: 1 0 130px;
 }
 
-.legend {
+.chart-notes {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-xs) var(--space-m);
@@ -328,35 +351,10 @@ h3 {
   color: var(--color-text-secondary);
 }
 
-.line-key,
-.band-key,
 .dot-key {
   display: inline-block;
   vertical-align: middle;
   margin-right: var(--space-xs);
-}
-
-.line-key {
-  width: 18px;
-  border-top: 2px solid;
-}
-
-.line-actual {
-  border-color: var(--color-actual);
-}
-
-.line-forecast {
-  border-color: var(--color-forecast);
-  border-top-style: dashed;
-}
-
-.band-key {
-  width: 14px;
-  height: 10px;
-  background: color-mix(in srgb, var(--color-forecast) 28%, transparent);
-}
-
-.dot-key {
   width: 8px;
   height: 8px;
   border: 1.5px solid var(--color-actual);
@@ -542,6 +540,267 @@ h3 {
   min-height: 80px;
 }
 
+/* ---------------------------------------------------------------- selection and expanded panel */
+
+.title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-s);
+}
+
+.small-button,
+.rail button {
+  font: inherit;
+  font-size: var(--type-small);
+  color: var(--color-text-primary);
+  background: var(--color-raised);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  min-height: 24px;
+  padding: 0 var(--space-s);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.card-link {
+  color: var(--color-text-primary);
+}
+
+.row-button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row-button:hover {
+  text-decoration: underline;
+}
+
+tr.selected {
+  background: var(--color-raised);
+  box-shadow: inset 3px 0 0 var(--color-text-primary);
+}
+
+tr.selected .row-button {
+  font-weight: 700;
+}
+
+.summary-full {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.rail {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-s);
+}
+
+.rail button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+
+.rail svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  vertical-align: middle;
+}
+
+.dashboard.expanded .area-left {
+  padding: var(--space-s) 0;
+}
+
+.dashboard.expanded .rail {
+  display: flex;
+}
+
+.dashboard.expanded .summary-full {
+  display: none;
+}
+
+.map-card {
+  position: absolute;
+  bottom: var(--space-s);
+  width: min(206px, 100%);
+  padding: var(--space-s) var(--space-m);
+  background: var(--color-raised);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  font-size: var(--type-small);
+}
+
+.map-card-left {
+  left: 0;
+}
+
+.map-card-right {
+  right: 0;
+}
+
+.map-card .level {
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+
+.map-card dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px var(--space-s);
+  margin-top: var(--space-xs);
+}
+
+.map-card dt {
+  color: var(--color-text-secondary);
+}
+
+.map-card dd {
+  text-align: right;
+  font-weight: 600;
+}
+
+.map-card .flag {
+  margin-top: var(--space-xs);
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+/* expanded: headline first and the explanation beside it, to leave height for the chart and tables */
+.dashboard.expanded .intro {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-xl);
+}
+
+.dashboard.expanded .area-right .forecast-chart {
+  flex: 0 0 176px;
+}
+
+.dashboard.expanded .detail-box {
+  gap: var(--space-s);
+}
+
+.detail-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  /* without this the row grows to fit the longest table and the boxes never scroll */
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--space-m);
+  flex: 1 1 0;
+  min-height: 200px;
+}
+
+.detail-box {
+  /* contains the hidden screen-reader text of the rows, which would otherwise stretch the whole panel */
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-m);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-small);
+}
+
+.data-table caption {
+  text-align: left;
+  color: var(--color-text-secondary);
+  padding-bottom: var(--space-xs);
+}
+
+.data-table th,
+.data-table td {
+  padding: 0 3px;
+  line-height: 16px;
+  text-align: right;
+  font-weight: 400;
+  vertical-align: bottom;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.data-table thead th {
+  /* column names stay in sight while the rows scroll */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-panel);
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.tie {
+  display: block;
+  font-weight: 400;
+}
+
+.scroll-hint {
+  display: none;
+  font-size: var(--type-small);
+  color: var(--color-text-secondary);
+}
+
+.data-table th:first-child {
+  text-align: left;
+}
+
+/* values never break in the middle; headings may */
+.data-table tbody td,
+.data-table tbody th {
+  white-space: nowrap;
+}
+
+.data-table .tag {
+  color: var(--color-text-secondary);
+}
+
+.placeholder {
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius);
+  padding: var(--space-s);
+  font-size: var(--type-small);
+  color: var(--color-text-secondary);
+}
+
+.proposed-tag {
+  display: block;
+  width: fit-content;
+  border: 1px dashed var(--color-text-primary);
+  border-radius: var(--radius);
+  padding: 0 var(--space-xs);
+  font-weight: 700;
+}
+
+.event-card .proposed-tag {
+  color: var(--color-text-primary);
+}
+
 /* ---------------------------------------------------------------- narrower screens
    The map names every unit only if it is wide enough, so the side panels give way before the map does. */
 
@@ -558,13 +817,44 @@ h3 {
     min-height: 0;
   }
 
-  .dashboard {
+  .dashboard,
+  .dashboard.expanded {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto;
     grid-template-areas:
       'map map'
       'left right'
       'bottom bottom';
+  }
+
+  /* no rail here: the expanded panel takes a full row and the summary moves under it */
+  .dashboard.expanded {
+    grid-template-areas:
+      'map map'
+      'right right'
+      'left left'
+      'bottom bottom';
+  }
+
+  .dashboard.expanded .area-left {
+    padding: var(--space-m);
+  }
+
+  .dashboard.expanded .rail {
+    display: none;
+  }
+
+  .dashboard.expanded .summary-full {
+    display: flex;
+  }
+
+  .detail-lower {
+    flex: none;
+    grid-template-rows: 440px;
+  }
+
+  .dashboard.expanded .area-right .forecast-chart {
+    flex-basis: 260px;
   }
 
   .map-chart {
@@ -591,9 +881,34 @@ h3 {
 
 /* one column, map first */
 @media (max-width: 759px) {
-  .dashboard {
+  .dashboard,
+  .dashboard.expanded {
     display: flex;
     flex-direction: column;
+  }
+
+  /* document order is map, summary, forecast; when expanded the forecast comes before the summary */
+  .dashboard.expanded .area-left {
+    order: 1;
+  }
+
+  .dashboard.expanded .area-bottom {
+    order: 2;
+  }
+
+  .dashboard.expanded .intro {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-xs);
+  }
+
+  .map-stage {
+    flex-direction: column;
+  }
+
+  .map-card {
+    position: static;
+    width: 100%;
   }
 
   .map-chart {
@@ -642,5 +957,69 @@ h3 {
 
   .panel-head .footnote {
     margin-left: 0;
+  }
+}
+
+/* too narrow for two tables side by side: one after the other, with one scroll bar */
+@container right (max-width: 819px) {
+  .detail-lower {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+  }
+
+  .detail-lower .detail-box {
+    flex: none;
+    overflow: visible;
+  }
+
+  .scroll-hint {
+    display: block;
+  }
+}
+
+/* a small map beside the expanded panel: a short, wide card on the side away from the unit */
+@media (min-width: 760px) {
+  @container map (max-width: 559px) {
+    .map-card {
+      left: 0;
+      right: 0;
+      width: auto;
+    }
+
+    .map-card dl {
+      grid-template-columns: 1fr auto 1fr auto;
+    }
+
+    .map-card-top {
+      top: 0;
+      bottom: auto;
+    }
+  }
+}
+
+/* phone: text cells wrap between words, figures never split, and one column gives way */
+@media (max-width: 759px) {
+  .data-table tbody th,
+  .data-table tbody td {
+    white-space: normal;
+  }
+
+  .data-table tbody td.nowrap {
+    white-space: nowrap;
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: 0 2px;
+  }
+
+  .data-table .wide-only {
+    display: none;
+  }
+
+  .scroll-hint {
+    display: none;
   }
 }

@@ -96,4 +96,5 @@ def test_precision_rule_itself(day, precision, side, ok):
 
 
 def test_only_one_copy_is_tracked_in_reference():
-    assert sorted(p.name for p in LOG.parent.iterdir()) == ["events_log.csv"]
+    """One file per hand-made table: a stray copy (events_log (1).csv, an .xlsx) fails."""
+    assert sorted(p.name for p in LOG.parent.iterdir()) == ["aimag_polygon.csv", "events_log.csv"]

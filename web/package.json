@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "screenshot": "vite build && node scripts/screenshot.mjs"
+    "screenshot": "vite build && node scripts/screenshot.mjs",
+    "check:ui": "vite build && node scripts/interactions.mjs"
   },
   "dependencies": {
     "echarts": "6.1.0",

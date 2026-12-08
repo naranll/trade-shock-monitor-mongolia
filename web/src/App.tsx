@@ -10,6 +10,9 @@ import { TimelinePanel } from './components/TimelinePanel';
 export function App() {
   const [data, setData] = useState<Dashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** The selected unit; null means the national view. */
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     loadDashboard().then(setData, (e: Error) => setError(e.message));
@@ -30,10 +33,15 @@ export function App() {
     );
   }
 
+  const shown = data.units.find((u) => u.id === selectedId) ?? data.national;
+
   return (
     <div className="frame">
       <TitleBar meta={data.forecast.metadata} />
-      <main className="dashboard">
+      <p className="sr-only" aria-live="polite">
+        Showing {shown.name_en}
+      </p>
+      <main className={expanded ? 'dashboard expanded' : 'dashboard'}>
         {/* map first in the document: on a narrow screen it is shown first */}
         <AimagMap
           map={data.map}
@@ -41,10 +49,31 @@ export function App() {
           month={data.national.summary.last_month}
           priceUnit={unitText(data.forecast.metadata.good.unit)}
           goodName={data.forecast.metadata.good.name_en}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
         />
-        <SummaryPanel meta={data.forecast.metadata} national={data.national} units={data.units} />
-        <ForecastPanel file={data.forecast} national={data.national} />
-        <TimelinePanel meta={data.forecast.metadata} national={data.national} events={data.events.events} />
+        <SummaryPanel
+          meta={data.forecast.metadata}
+          shown={shown}
+          units={data.units}
+          onSelect={setSelectedId}
+          onCollapse={() => setExpanded(false)}
+        />
+        <ForecastPanel
+          file={data.forecast}
+          shown={shown}
+          units={data.units}
+          expanded={expanded}
+          onToggle={() => setExpanded((on) => !on)}
+          onSelect={setSelectedId}
+        />
+        <TimelinePanel
+          meta={data.forecast.metadata}
+          national={data.national}
+          events={data.events.events}
+          textStatus={data.events.text_status}
+          card={data.events.card}
+        />
       </main>
     </div>
   );

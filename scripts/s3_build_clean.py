@@ -26,7 +26,7 @@ def main():
     print("fx_monthly:", fx.write_fx_monthly().shape)
     print("fao_ffpi_monthly:", fao.write_fao_ffpi_monthly().shape)
     geo.copy_geoboundaries()
-    geo.proposed_mapping().to_csv(geo.LOOKUPS / "aimag_polygon_proposed.csv", index=False, encoding="utf-8")
+    # the aimag-polygon mapping is approved and lives in data/reference/aimag_polygon.csv: never rewritten here
     stations.proposed_station_table(stations.list_stations()).to_csv(
         geo.LOOKUPS / "station_aimag_proposed.csv", index=False, encoding="utf-8")
     print("lookups written")

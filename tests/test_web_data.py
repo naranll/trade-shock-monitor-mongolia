@@ -56,14 +56,60 @@ def break_it(sample, edit):
     (lambda p: p["series"][3]["forecast"].update(lo80=10 ** 9), "lo80 <= price"),
     (lambda p: p["series"][3]["quality"].update(zero_change_share_36m=0.99), "quality"),
     (lambda p: p["series"][3]["summary"].update(change_1m_pct=99.0), "change_1m_pct"),
-    (lambda p: p["series"][0]["history"][-5].update(price_mnt=1.0), "median"),
+    (lambda p: p["series"][0]["history"][5].update(price_mnt=1.0), "median"),     # before the backtest
     (lambda p: p["series"].pop(), "22 different units"),
     (lambda p: p["metadata"]["method"].update(name="M0"), "M0 is published"),
     (lambda p: p["metadata"].update(is_fixture=False), "sha256"),
+    (lambda p: p["series"][3]["summary"].update(latest_price_mnt=1.0), "latest_price_mnt"),
+    (lambda p: p["series"][3]["backtest"].update(coverage80=0.999), "backtest.coverage80"),
+    (lambda p: p["series"][3]["backtest"].update(skill_vs_last_value=0.999), "backtest.skill_vs_last_value"),
+    (lambda p: p["series"][3]["backtest"]["predictions"].pop(4), "last months of the history"),
+    (lambda p: p["series"][3]["backtest"]["predictions"][4].update(lo80=10 ** 9), "backtest prediction needs"),
+    (lambda p: p["evaluation"]["hypotheses"].pop(), "H1 to H5"),
 ])
 def test_the_check_catches_a_broken_payload(sample, edit, expected):
     problems = break_it(sample, edit)
     assert any(expected in p for p in problems), problems
+
+
+def test_backtest_prediction_uses_only_earlier_months(sample):
+    """Walk-forward: changing a month and everything after it must not change that month's prediction."""
+    series = sample["series"][1]
+    months = [h["month"] for h in series["history"]]
+    prices = [h["price_mnt"] for h in series["history"]]
+    at = len(prices) - 20
+    changed = prices[:at] + [p * 3 for p in prices[at:]]
+    before = web_data._sample_backtest(months, prices)
+    after = web_data._sample_backtest(months, changed)
+    upto = before.index(next(r for r in before if r["month"] == months[at])) + 1
+    assert before[:upto] == after[:upto]
+    assert before[upto:] != after[upto:]
+
+
+def test_national_scores_agree_with_the_national_backtest(sample):
+    """The method table and the headline figure must not contradict each other."""
+    methods = {m["name"]: m for m in sample["evaluation"]["methods"]}
+    skill = 1 - methods["seasonal_naive"]["mse"] / methods["last_value"]["mse"]
+    assert skill == pytest.approx(sample["series"][0]["backtest"]["skill_vs_last_value"], abs=0.002)
+
+
+def test_the_sample_invents_no_hypothesis_result_and_names_them_as_registered(sample):
+    registered = (ROOT / "docs" / "preregistrations.md").read_text(encoding="utf-8")
+    rows = {cells[1]: cells for cells in ([c.strip() for c in line.split("|")] for line in registered.splitlines())
+            if len(cells) > 5 and cells[1] in {"H1", "H2", "H3", "H4", "H5"}}
+    for h in sample["evaluation"]["hypotheses"]:
+        assert h["status"] is None
+        assert h["good"] == rows[h["id"]][3] and h["role"] == rows[h["id"]][-2], h["id"]
+
+
+def test_event_text_is_marked_proposed_and_cards_are_copies():
+    events = load("events.v1.json")
+    assert events["text_status"] == "proposed"
+    cards = {load("mutton_forecast.sample.v1.json")["metadata"]["model_card"], events["card"],
+             load("mn_adm1.v1.json")["card"]}
+    assert cards == {web_data.CARD_PUBLIC}
+    published = (ROOT / "web" / "public" / web_data.CARD_PUBLIC).read_text(encoding="utf-8-sig")
+    assert published == web_data.CARD_SOURCE.read_text(encoding="utf-8"), "run scripts/build_web_data.py"
 
 
 def test_events_file_matches_the_log_row_for_row():

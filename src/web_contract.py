@@ -8,6 +8,7 @@ Fields that the contract does not have yet are marked PROPOSED (see docs/notes/w
 import math
 import re
 
+import numpy as np
 import pandas as pd
 
 SCHEMA_VERSION = "1"
@@ -21,7 +22,8 @@ METADATA_KEYS = ("generated_at", "code_commit", "label", "good", "forecast_origi
                  "is_fixture")                                                          # PROPOSED
 SERIES_KEYS = ("id", "name_mn", "level", "quality", "history", "forecast", "backtest",
                "name_en", "summary")                                                    # PROPOSED
-SUMMARY_KEYS = ("n_months", "first_month", "last_month", "change_1m_pct", "forecast_change_pct", "change_rank")
+SUMMARY_KEYS = ("n_months", "first_month", "last_month", "latest_price_mnt", "change_1m_pct",
+                "forecast_change_pct", "change_rank")
 VINTAGE_KEYS = ("table", "source_file", "source_updated", "last_month", "sha256")
 BACKTEST_KEYS = ("n_test_months", "coverage80", "mean_width_mnt", "skill_vs_last_value")
 METHOD_KEYS = ("name", "mse", "mae", "skill_vs_best_baseline", "ci95")
@@ -45,6 +47,41 @@ def competition_ranks(values):
     """{id: rank}. 1 = largest value; equal values share the better rank (1, 1, 3)."""
     ordered = sorted(values.values(), reverse=True)
     return {key: ordered.index(value) + 1 for key, value in values.items()}
+
+
+def log_changes(prices, predictions):
+    """(actual, predicted) monthly log changes over the backtest months, which end where the history ends."""
+    p = np.asarray(prices, dtype=float)
+    n = len(predictions)
+    previous = p[-n - 1:-1]
+    return np.log(p[-n:] / previous), np.log(np.array([r["price_mnt"] for r in predictions], dtype=float) / previous)
+
+
+def backtest_summary(prices, predictions):
+    """The four backtest figures, from the predictions and the prices they were meant to match."""
+    actual_price = prices[-len(predictions):]
+    actual, predicted = log_changes(prices, predictions)
+    held = [r["lo80"] <= a <= r["hi80"] for r, a in zip(predictions, actual_price)]
+    return {"n_test_months": len(predictions),
+            "coverage80": round(sum(held) / len(held), 3),
+            "mean_width_mnt": round(sum(r["hi80"] - r["lo80"] for r in predictions) / len(predictions)),
+            # skill = 1 - MSE of the method / MSE of "no change", on monthly log changes
+            "skill_vs_last_value": round(1 - float(np.sum((actual - predicted) ** 2) / np.sum(actual ** 2)), 3)}
+
+
+def _check_backtest(s, months, prices, where):
+    """PROPOSED field: optional, but if it is there it must agree with the history and the summary figures."""
+    predictions = s["backtest"].get("predictions")
+    if predictions is None:
+        return []
+    n = len(predictions)
+    if not 0 < n < len(months) or [r.get("month") for r in predictions] != months[-n:]:
+        return [f"{where}: backtest predictions must cover the last months of the history, in order"]
+    if any(not r["lo80"] <= r["price_mnt"] <= r["hi80"] for r in predictions):
+        return [f"{where}: a backtest prediction needs lo80 <= price <= hi80"]
+    expected = backtest_summary(prices, predictions)
+    return [f"{where}: backtest.{key} does not match the predictions" for key, value in expected.items()
+            if abs(s["backtest"][key] - value) > (1 if key == "mean_width_mnt" else 0.001)]
 
 
 def _missing(obj, keys, where):
@@ -97,6 +134,9 @@ def _check_evaluation(evaluation, method_name):
         problems += _missing(m, METHOD_KEYS, f"evaluation.methods[{i}]")
     if problems:
         return problems
+    hypotheses = evaluation.get("hypotheses")                                           # PROPOSED, optional
+    if hypotheses is not None and [h.get("id") for h in hypotheses] != ["H1", "H2", "H3", "H4", "H5"]:
+        problems.append("evaluation.hypotheses must list H1 to H5 in order")
     methods = {m["name"]: m for m in evaluation["methods"]}
     if not set(BASELINES) <= set(methods):
         return problems + [f"evaluation.methods must include the baselines {BASELINES}"]
@@ -150,7 +190,10 @@ def _check_series(s, meta):
     if (abs(s["quality"].get("zero_change_share_36m", -1) - quality["zero_change_share_36m"]) > 1e-4
             or s["quality"].get("n_changes") != quality["n_changes"]):
         problems.append(f"{where}: quality does not match the history")
+    problems += _check_backtest(s, months, prices, where)
     summary = s["summary"]
+    if summary.get("latest_price_mnt") != prices[-1]:
+        problems.append(f"{where}: summary.latest_price_mnt is not the last price of the history")
     if (summary["n_months"], summary["first_month"], summary["last_month"]) != (len(months), months[0], months[-1]):
         problems.append(f"{where}: summary months do not match the history")
     if abs(summary["change_1m_pct"] - percent_change(prices[-1], prices[-2])) > PCT_TOL:

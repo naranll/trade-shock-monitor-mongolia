@@ -20,6 +20,14 @@ def write(name, obj):
     print(f"wrote {path.relative_to(ROOT).as_posix()}  ({path.stat().st_size:,} bytes)")
 
 
+def copy_card():
+    """The card the charts link to, as plain text with a byte-order mark so a browser reads it as UTF-8."""
+    path = ROOT / "web" / "public" / web_data.CARD_PUBLIC
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(web_data.CARD_SOURCE.read_text(encoding="utf-8"), encoding="utf-8-sig", newline=chr(10))
+    print(f"wrote {path.relative_to(ROOT).as_posix()}")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     sample = web_data.build_sample_payload()
@@ -28,6 +36,7 @@ def main():
         raise SystemExit("sample payload breaks the contract:\n" + "\n".join(problems))
     write("mutton_forecast.sample.v1.json", sample)
     write("events.v1.json", web_data.build_events_file())
+    copy_card()
     if web_data.BOUNDARIES.is_file():
         write("mn_adm1.v1.json", web_data.build_map_file())
     else:
