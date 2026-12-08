@@ -120,3 +120,21 @@ By another fresh subagent that could not edit. It found no wrong number on the p
 | 9 | low | A chart label spilled out of the close-up on a phone | Fixed: shorter words in a narrow close-up |
 | 10 | low | The H5 paragraph takes its interval level from check 2.2; H1 to H3 are registered at 96.7% | Open: no effect until they are run |
 
+## Public readiness (4 high, 4 medium, 7 low)
+
+2026-12-09. One round, by a fresh subagent that could not edit. Amendment 5 was committed while it worked; the first two findings come from that. All fifteen are fixed. The fixes below have **not** been reviewed again.
+
+| # | Severity | Finding | Outcome |
+|---|---|---|---|
+| 1 | high | After Amendment 5, a rebuild would list it as governing a forecast frozen before it; two tests failed | The page and file give the pre-registration as in force at the freeze commit (amendments 1 to 4) |
+| 2 | high | Amendment 5, item 33 names the fields `ci` and `ci_level` | Renamed in the hypothesis rows; method rows keep `ci95` |
+| 3 | high | The README claimed a dashboard of trade and food-supply exposure, which is not built | Says what the page shows and that exposure is not built |
+| 4 | high | The README said the export refuses a shallow clone; it did not | It refuses now, with a test |
+| 5 | medium | "Everything on it is labelled exploratory" | Only the forecast is |
+| 6 | medium | Wrong file named for the event wording | Corrected |
+| 7 | medium | "Not scored until rebuilt": a rebuild cannot score | Says the export cannot score yet |
+| 8 | medium | The README left out that the forecast was committed after November | Added |
+| 9-15 | low | Old heading in `conftest.py`; tests that could not tell where the level comes from; "years" column of the partners note; preview with a base path; which script writes which screenshots; gaali.mn missing from the sources; FAO terms caveat missing from the footer | Fixed |
+
+Done in the same change: one place for wording about the forecast and the FAO index, each test's own interval level, README sections to run and rebuild, a base path set by `BASE_PATH`, a switched-off GitHub Pages workflow, and a sources footer. The Partners view was not built (`partners_view_blocked.md`).
+
