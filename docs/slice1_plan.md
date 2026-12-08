@@ -7,7 +7,7 @@ Approved by the owner on 2026-12-08, with the changes listed in section 1. `docs
 1. A power simulation, run before any real H1-H5 test.
 2. The pre-registered setup for mutton (H5, a negative control).
 3. An exploratory aimag-level mutton forecast for the dashboard.
-4. One JSON export and one chart.
+4. One JSON export and one page: the Home view (aimag map and three-column layout, section 7).
 
 Slice 1 has no PCA, clusters or stress classifier. Those are later slices with their own amendments.
 
@@ -20,6 +20,7 @@ Slice 1 has no PCA, clusters or stress classifier. Those are later slices with t
 - The `ts-validation` skill and `CLAUDE.md` are updated.
 - Vite, React, TypeScript and ECharts are approved, installed only at part 4, with pinned versions.
 - The owner makes the commits. Work stops after each step with a file list and a suggested message.
+- Changed by the owner on 2026-12-08, after approval: slice 1 may show the aimag map and a three-column layout, not one chart only. The Partners view is not added to slice 1 by this change.
 
 ## 2. Risks against the pre-registration
 
@@ -68,7 +69,7 @@ Files: `models/regress/aimag_mutton.py`, `notebooks/08_aimag_mutton_exploratory.
 - Could be wrong: flat prices can make intervals very narrow or lopsided. Coverage is reported per unit.
 - The NSO file was updated 2026-11-09, so November prices may appear soon. The current vintage is kept; if November is already published at export time, the chart says so.
 
-## 7. Part 4: export and chart
+## 7. Part 4: export and page
 
 Files: `models/export.py`, `tests/test_export.py`, `docs/json_contract.md`, `web/`.
 
@@ -95,7 +96,12 @@ series: one per unit, plus national
 
 `quality.zero_change_share_36m` is the share of the 36 month-on-month changes ending at the forecast origin where the price is exactly the previous month's. `n_changes` is how many changes it rests on (36 unless a month is missing). A high share means the price may be carried forward, so a narrow interval there is less trustworthy.
 
-Chart: last 36 months of price, the forecast point with its 80% bar, a unit selector, an "exploratory" badge and a "how this was made" link.
+Page: the Home view of `docs/design/inspo/notes.md`.
+
+- A title bar, then three columns: summary and ranked list; Mongolia map by aimag (22 units); forecast panel. A bottom timeline of logged events over the national price.
+- The map is the unit selector. The right panel can expand to show more detail.
+- The forecast chart keeps what was approved: last 36 months of price, the forecast with its 80% interval, an "exploratory" badge and a "how this was made" link.
+- The map and the timeline are descriptive. Neither shows that anything caused a price move.
 
 - Functions: `build_payload`, `write_json` (trace one number from the chart to the parquet row).
 - Tests: required fields present; no NaN; history equals the clean table; the quality share matches a recomputation; file hashes match; the TypeScript build passes.
@@ -107,4 +113,4 @@ Chart: last 36 months of price, the forecast point with its 80% bar, a unit sele
 2. Power simulation. **Stop** to read the results.
 3. Owner approves the real run. H5 runs once. **Stop.**
 4. Aimag forecast. **Stop.**
-5. Export and chart. **Stop.**
+5. Export and page. **Stop.**

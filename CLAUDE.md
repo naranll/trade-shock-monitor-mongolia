@@ -41,7 +41,7 @@ Do not just agree. If a plan overclaims, or the data cannot support it, say so a
 ## Repo map
 
 - `data/raw/`, `data/clean/`: sources and cleaned parquet
-- `data/reference/`: small hand-made tables kept in Git (`events_log.csv`)
+- `data/reference/`: small hand-made tables kept in Git (`events_log.csv`, `aimag_polygon.csv`)
 - `src/`: one small named function per cleaning step (notebooks and tests import these)
 - `tests/`: pytest checks for every clean table
 - `notebooks/`: one teaching notebook per clean table
@@ -60,12 +60,12 @@ Commit small. Before a large task, outline the plan in a few lines and wait for 
 
 `docs/preregistrations.md` governs every pre-registered test, including its amendments.
 
-Current: slice 1 (`docs/slice1_plan.md`): power simulation, the mutton control test (H5), an exploratory aimag mutton forecast, one JSON export and one chart.
+Current: slice 1 (`docs/slice1_plan.md`): power simulation, the mutton control test (H5), an exploratory aimag mutton forecast, one JSON export and one page. The page is the Home view of `docs/design/inspo/notes.md`: aimag map, three-column layout, bottom timeline.
 
 Later slices, not part of slice 1:
 - Exposure features, PCA and clusters.
 - The stress classifier.
-- The minimal map (slice 1 has one chart only).
+- The Partners (supply chain) view.
 
 Clusters and the stress classifier each need their own dated amendment in `docs/preregistrations.md`, committed before any model of that slice is fitted. The full plan is in the project plan doc.
 
