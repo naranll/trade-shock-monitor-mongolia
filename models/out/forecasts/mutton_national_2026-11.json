@@ -1,0 +1,170 @@
+{
+ "kind": "frozen one-month forecast",
+ "preview": false,
+ "good": {
+  "name_mn": "Хонины мах, ястай, кг",
+  "name_en": "mutton, bone-in",
+  "unit": "MNT/kg",
+  "geography": "national median of all 22 units (21 aimags and Ulaanbaatar)"
+ },
+ "origin": "2026-10",
+ "target_month": "2026-11",
+ "horizon_months": 1,
+ "data_through": "2026-10",
+ "latest_month_used": {
+  "price": "2026-10",
+  "fx": "2026-09",
+  "fao": null
+ },
+ "latest_month_note": "price: last month's change (price_lag1). FX: changes at lags 2, 3 and 6 only. FAO is in no published model; it only decides which rows exist, as in H5. Every input is cut at the origin before the table is built.",
+ "origin_price_mnt": 21092.5,
+ "target_month_in_prices_file": false,
+ "target_month_note": "checked: the local NSO prices file (sha256 in data_vintage) holds no month after the origin. Whether NSO had published the target month elsewhere at freeze time is not checked by code; the commit time of this file is the evidence of when it was frozen.",
+ "published_model": {
+  "name": "m0",
+  "why": "M0 beat the best baseline (seasonal_naive) in check 2.2 with a 95% interval above zero (Amendment 4, items 19-20)"
+ },
+ "not_published": {
+  "m1": "H5 is a negative control; FAO terms stay out of the published forecast (Amendment 4, item 20)"
+ },
+ "interval": {
+  "level": 0.8,
+  "method": "point forecast plus the 10th and 90th percentiles of the 36 inner validation errors (actual minus forecast) of the last three 12-month blocks of the training window: for M0 at the chosen penalty, for each baseline its own errors on the same 36 months (docs/preregistrations.md, Amendment 2, item 8; AR(1) refitted per block: Amendment 4, item 21)"
+ },
+ "forecasts": {
+  "m0": {
+   "point_dlog": -0.013815108493341352,
+   "lo80_dlog": -0.038253526411414156,
+   "hi80_dlog": 0.034756956028184925,
+   "lam": 31.622776601683793,
+   "n_train": 189,
+   "point_mnt": 20803.108414868566,
+   "lo80_mnt": 20300.875245217114,
+   "hi80_mnt": 21838.50034693682
+  },
+  "seasonal_naive": {
+   "point_dlog": 0.009779304488152007,
+   "lo80_dlog": -0.03353787107728756,
+   "hi80_dlog": 0.06381538847733115,
+   "lam": null,
+   "n_train": 189,
+   "point_mnt": 21299.781864204873,
+   "lo80_mnt": 20396.833250472973,
+   "hi80_mnt": 22482.40302708134
+  },
+  "last_value": {
+   "point_dlog": 0.0,
+   "lo80_dlog": -0.04978321682589648,
+   "hi80_dlog": 0.09285176951640928,
+   "lam": null,
+   "n_train": 189,
+   "point_mnt": 21092.5,
+   "lo80_mnt": 20068.156603451334,
+   "hi80_mnt": 23144.780634831593
+  },
+  "ar1": {
+   "point_dlog": -0.004536047410436762,
+   "lo80_dlog": -0.03664159005371442,
+   "hi80_dlog": 0.06653677329515992,
+   "lam": null,
+   "n_train": 189,
+   "point_mnt": 20997.040089016064,
+   "lo80_mnt": 20333.625352571064,
+   "hi80_mnt": 22543.669624530252
+  }
+ },
+ "h5_status": {
+  "source": "models/out/h5/summary.json",
+  "summary_sha256": "24781cf352708da2ab1b29f87a80bd4653fe0b5709bf2bd9d2f8294111e0b628",
+  "h5_commit": "0dc867004f174a18c50c321f0d28b09d99581753",
+  "h5_run_kind": "real",
+  "hypothesis": "H5",
+  "role": "control",
+  "outcome": "includes_zero",
+  "skill": -0.037789319409706534,
+  "lo95": -0.07715761081187615,
+  "hi95": 0.0006872402858639079,
+  "n_test": 129,
+  "reading": "Control rule passes: the 95% interval includes zero. A control interval that includes zero is weak evidence: at a true 10% effect it still included zero in 46% to 68% of simulated runs, so it does not rule out an effect of that size (Amendment 3, item 16).",
+  "check_2_2": {
+   "best_baseline": "seasonal_naive",
+   "level": 0.95,
+   "m0": {
+    "skill": 0.4432856112771918,
+    "lo": 0.291211078452603,
+    "hi": 0.5838357561397587,
+    "useful": true
+   }
+  },
+  "check_2_1": {
+   "m0": {
+    "coverage": 0.7596899224806202,
+    "mean_width": 0.0919284480235523,
+    "n_months": 129,
+    "passes": true
+   },
+   "seasonal_naive": {
+    "coverage": 0.7674418604651163,
+    "mean_width": 0.1279007081322759,
+    "n_months": 129,
+    "passes": true
+   },
+   "last_value": {
+    "coverage": 0.7906976744186046,
+    "mean_width": 0.15642108818164824,
+    "n_months": 129,
+    "passes": true
+   },
+   "ar1": {
+    "coverage": 0.7674418604651163,
+    "mean_width": 0.12785477815563093,
+    "n_months": 129,
+    "passes": true
+   }
+  },
+  "actions": []
+ },
+ "run": {
+  "commit": "1684a55a1d95601ff4f8aa275ef0f65879bb4f34",
+  "dirty_files": [],
+  "generated_at": "2026-12-08T12:58:38+00:00",
+  "command": "scripts/freeze_forecast.py",
+  "python": "3.12.0",
+  "numpy": "2.5.4",
+  "pandas": "2.2.3"
+ },
+ "data_vintage": {
+  "prices": {
+   "file": "nso_prices_monthly.parquet",
+   "sha256": "7bcaefcdcec7f3dbddd87014d6c45fe364e6be948c5d7ade375b749fc94c50e0",
+   "rows": 179405,
+   "last_month": "2026-10"
+  },
+  "fx": {
+   "file": "fx_monthly.parquet",
+   "sha256": "b9265d51e4afef7aa8b5153d5a0746083b4e1c3b5b8ce771612f98301182f2cc",
+   "rows": 203,
+   "last_month": "2026-11"
+  },
+  "fao": {
+   "file": "fao_ffpi_monthly.parquet",
+   "sha256": "6433d31664a90f58e621efa82be240878fae031c2fc72ae9e3930a55ffeae945",
+   "rows": 443,
+   "last_month": "2026-11"
+  }
+ },
+ "code_sha256": {
+  "models/features.py": "922bb88fabfaeb6d0be1314f03e83028f05e66afa2d77d8c806dc2d1189924e8",
+  "models/validation.py": "1dea0790236144e130986be7c852becb413779d573217479ea58d5b69ccc5de5",
+  "models/regress/baselines.py": "8fb49bedfd8d74159c6d008a49e26dac386e45d2efeb1139540f73a9b57325dd",
+  "models/export.py": "e939f1bf0457371b14b175c77a5cf0d624cce1a68826e6862349fd4aa38f73b2",
+  "scripts/freeze_forecast.py": "ad0e5f7dde7a4fc93fdacd836648a6da29c587a2a586ca023ea6e3229f35345b"
+ },
+ "code_vs_h5": {
+  "models/features.py": "equal",
+  "models/validation.py": "equal",
+  "models/regress/baselines.py": "equal",
+  "scripts/run_h5.py": "equal"
+ },
+ "scoring": "not scored yet: once NSO publishes the target month, score with models.export.score_frozen against the national median of all 22 units"
+}
