@@ -1,5 +1,6 @@
-"""Repository setup: Git keeps raw bytes exact, and re-extraction cannot damage the logs."""
+"""Repository setup: Git keeps raw bytes exact, re-extraction cannot damage the logs, and the host config builds web/ only."""
 import importlib.util
+import json
 import subprocess
 
 import pytest
@@ -35,3 +36,13 @@ def test_extraction_stops_before_touching_logs_if_already_extracted(tmp_path, mo
     with pytest.raises(SystemExit):
         extract.main()
     assert [log.read_text(encoding="utf-8") for log in logs] == ["keep me", "keep me"]
+
+
+def test_vercel_serves_only_the_static_web_build():
+    # The site is static (docs/notes/deployment.md): no Python service, no rewrite to a backend, no env needed
+    config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
+    assert config["outputDirectory"] == "web/dist"
+    assert config["installCommand"] == "npm ci --prefix web"  # the locked versions in web/package-lock.json
+    assert config["buildCommand"] == "npm run build --prefix web"  # type check, then vite build
+    assert not {"services", "rewrites", "functions", "env", "build"} & config.keys()
+    assert (ROOT / "web" / "package-lock.json").exists()

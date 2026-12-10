@@ -36,3 +36,6 @@ data/interim/*
 scratch/
 # explicit, although node_modules/ above already covers it
 /web/node_modules/
+
+# Vercel CLI link to a project (local only)
+.vercel/
